@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.json">
-  <title>Motion Studio v2.1</title>
+  <title>Motion Studio v3.0</title>
   <style>
     :root {
       --bg-main: #0b1120;
@@ -17,6 +17,7 @@
       --accent: #38bdf8;
       --accent-dark: #0284c7;
       --purple: #a855f7;
+      --amber: #f59e0b;
       --danger: #f43f5e;
       --success: #22c55e;
       --text-main: #f1f5f9;
@@ -63,8 +64,8 @@
 
     .ver-tag {
       font-size: 10px;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
+      background: rgba(168, 85, 247, 0.2);
+      color: #d8b4fe;
       padding: 2px 6px;
       border-radius: 5px;
       font-weight: 700;
@@ -99,9 +100,9 @@
 
     .canvas-wrapper {
       width: 100%;
-      height: 27vh;
-      min-height: 155px;
-      max-height: 240px;
+      height: 26vh;
+      min-height: 150px;
+      max-height: 235px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -110,6 +111,25 @@
       border-radius: 10px;
       border: 1px solid var(--border);
       overflow: hidden;
+    }
+
+    .mode-pill {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(11, 17, 32, 0.85);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      pointer-events: none;
+    }
+
+    .mode-pill.svg {
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.5);
     }
 
     canvas {
@@ -170,7 +190,7 @@
     .tab-content-area {
       flex: 1;
       overflow-y: auto;
-      padding: 12px 14px 24px 14px;
+      padding: 12px 14px 26px 14px;
     }
 
     .tab-panel {
@@ -180,6 +200,37 @@
     }
 
     .tab-panel.active { display: flex; }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background-color: var(--bg-input);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mode-btn.active-canvas {
+      background-color: var(--accent);
+      color: #090e1a;
+    }
+
+    .mode-btn.active-svg {
+      background-color: var(--amber);
+      color: #1c1002;
+    }
 
     .card {
       background-color: var(--bg-card);
@@ -198,6 +249,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
     }
 
     .btn {
@@ -238,7 +290,7 @@
     textarea:focus, input:focus, select:focus { border-color: var(--accent); }
 
     textarea.code-area {
-      min-height: 170px;
+      min-height: 165px;
       font-family: "Courier New", Courier, monospace;
       font-size: 12px;
       line-height: 1.5;
@@ -317,7 +369,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 180px;
+      max-height: 190px;
       overflow-y: auto;
     }
 
@@ -333,8 +385,32 @@
     }
 
     .project-meta { overflow: hidden; flex: 1; }
-    .project-name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .project-date { font-size: 10px; color: var(--text-muted); }
+    .project-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .project-date { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+    .mini-tag {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .mini-tag.svg {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+    }
 
     .summary-card {
       background-color: var(--bg-card);
@@ -447,13 +523,14 @@
 <body>
 
   <header>
-    <div class="brand">🎬 MOTION <span>STUDIO</span> <span class="ver-tag">v2.1</span></div>
+    <div class="brand">🎬 MOTION <span>STUDIO</span> <span class="ver-tag">v3.0</span></div>
     <div id="statusBadge" class="status-badge">Siap</div>
   </header>
 
   <section class="preview-section">
     <div class="canvas-wrapper">
-      <canvas id="studioCanvas" width="720" height="406"></canvas>
+      <div id="modePill" class="mode-pill">CANVAS JS</div>
+      <canvas id="studioCanvas" width="640" height="360"></canvas>
     </div>
     <div class="player-controls">
       <div class="player-btns">
@@ -473,8 +550,13 @@
 
   <main class="tab-content-area">
 
-    <!-- TAB 1: KODE -->
+    <!-- TAB 1: KODE, MODE SWITCH & BACKUP/RESTORE -->
     <div id="tabKode" class="tab-panel active">
+      <div class="mode-switch">
+        <button id="btnModeCanvas" class="mode-btn active-canvas">🎨 Canvas JS</button>
+        <button id="btnModeSvg" class="mode-btn">📐 SVG Motion</button>
+      </div>
+
       <div class="btn-row">
         <button id="btnRun" class="btn btn-primary">▶ Jalankan</button>
         <button id="btnPaste" class="btn">📋 Tempel</button>
@@ -483,40 +565,60 @@
       </div>
 
       <div id="errorBox" class="error-box"></div>
-      <textarea id="codeInput" class="code-area" spellcheck="false" placeholder="Tempel kode animasi dari AI di sini..."></textarea>
+      <textarea id="codeInput" class="code-area" spellcheck="false" placeholder="Tempel kode animasi di sini..."></textarea>
+
+      <div id="modeHint" class="info-note">
+        <strong>Mode Canvas JS:</strong> Menerima variabel <code>ctx</code>, <code>w</code>, <code>h</code>, <code>t</code>, <code>progress</code>.
+      </div>
 
       <div class="card">
         <div class="card-title">
           <span>💾 Proyek Tersimpan (HP)</span>
-          <span style="font-size:10.5px; color:#22c55e;">Auto-Save Aktif</span>
+          <span style="font-size:10.5px; color:#22c55e;">Auto-Save</span>
         </div>
+
         <div style="display:flex; gap:6px;">
-          <input id="projectNameInput" type="text" placeholder="Nama proyek (mis: Promo Diskon)...">
+          <input id="projectNameInput" type="text" placeholder="Nama proyek (mis: Kereta Vector)...">
           <button id="btnSaveProject" class="btn btn-success" style="flex-shrink:0;">Simpan</button>
         </div>
+
+        <div class="btn-row">
+          <button id="btnBackupJson" class="btn btn-sm">⬇ Backup JSON</button>
+          <button id="btnRestoreJson" class="btn btn-sm btn-purple">⬆ Restore JSON</button>
+          <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none;">
+        </div>
+
         <div id="projectList" class="project-list"></div>
       </div>
     </div>
 
-    <!-- TAB 2: PROMPT AI -->
+    <!-- TAB 2: PROMPT AI (CANVAS & SVG) -->
     <div id="tabPrompt" class="tab-panel">
       <div class="card">
         <div class="card-title">✨ Pembuat Prompt AI Siap Salin</div>
 
         <div class="form-group">
+          <label for="pTargetMode">Jenis Mesin Animasi</label>
+          <select id="pTargetMode">
+            <option value="canvas">🎨 Canvas JS (Partikel, Neon, Gelombang)</option>
+            <option value="svg">📐 SVG Motion (Flat Vector Tajam, Ilustrasi, Ikon)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
           <label for="pTheme">Tema Animasi</label>
-          <input id="pTheme" type="text" value="Background gelombang abstrak futuristik untuk bisnis teknologi">
+          <input id="pTheme" type="text" value="Pemandangan pegunungan flat vector dengan kereta api melintas di jembatan">
         </div>
 
         <div class="grid-2">
           <div class="form-group">
             <label for="pStyle">Gaya Visual</label>
             <select id="pStyle">
-              <option value="Abstract Gradient & Glowing Waves">Abstract Waves</option>
               <option value="Flat Vector Minimalist Motion Graphics">Flat Vector</option>
+              <option value="Abstract Gradient & Glowing Waves">Abstract Waves</option>
+              <option value="Isometric Modern Vector Illustration">Isometric Vector</option>
               <option value="Neon Cyberpunk HUD & Grid">Neon Cyberpunk</option>
-              <option value="Clean Corporate Data & Geometric Shapes">Corporate Clean</option>
-              <option value="Kinetic Typography & Modern Banner">Tipografi / Teks</option>
+              <option value="Clean Corporate Data & Infographics">Corporate Data</option>
               <option value="Soft Bokeh Particles & Ambient Light">Partikel Bokeh</option>
             </select>
           </div>
@@ -524,18 +626,18 @@
           <div class="form-group">
             <label for="pColor">Palet Warna</label>
             <select id="pColor">
+              <option value="Biru langit cerah, Hijau alam, Kuning matahari, dan Putih bersih">Flat Nature Cerah</option>
               <option value="Biru tua, Cyan neon, dan Ungu modern">Cyber Blue & Purple</option>
               <option value="Hitam elegan dan Emas mewah (Gold luxury)">Dark & Gold</option>
               <option value="Putih bersih, Biru korporat, dan Abu lembut">Clean Corporate</option>
               <option value="Gradien Sunset Oranye, Merah muda, dan Ungu">Vibrant Sunset</option>
-              <option value="Hijau zamrud, Teal, dan Hitam gelap">Emerald Tech</option>
             </select>
           </div>
         </div>
 
         <div class="form-group">
           <label for="pExtra">Catatan Tambahan (Opsional)</label>
-          <input id="pExtra" type="text" placeholder="Contoh: Tambahkan teks 'FLASH SALE' di tengah">
+          <input id="pExtra" type="text" placeholder="Contoh: Tambahkan awan melayang & burung terbang">
         </div>
 
         <div class="btn-row">
@@ -589,7 +691,7 @@
         <label class="toggle-row" for="optPreviewLite">
           <div>
             <div style="font-size:12.5px; font-weight:700;">⚡ Mode Preview Ringan (Anti-Lag)</div>
-            <div style="font-size:11px; color:var(--text-muted);">Preview dibatasi ringan agar HP lancar; hasil Render tetap resolusi penuh (1080p/2K).</div>
+            <div style="font-size:11px; color:var(--text-muted);">Preview ringan agar HP lancar; hasil Render tetap resolusi penuh (1080p/2K).</div>
           </div>
           <input id="optPreviewLite" type="checkbox" checked>
         </label>
@@ -618,12 +720,12 @@
       </div>
     </div>
 
-    <!-- TAB 4: RENDER -->
+    <!-- TAB 4: RENDER & BULK -->
     <div id="tabRender" class="tab-panel">
       <div class="summary-card">
         <div class="summary-item">
-          <span>Output Render</span>
-          <strong id="sumDim">1280 x 720 px</strong>
+          <span>Mode & Output</span>
+          <strong id="sumDim">CANVAS • 1280x720</strong>
         </div>
         <div class="summary-item">
           <span>Durasi & FPS</span>
@@ -660,11 +762,11 @@
       </div>
 
       <div class="card">
-        <div class="card-title">📦 Bulk Render (Banyak File .txt)</div>
+        <div class="card-title">📦 Bulk Render (File .txt / .js / .svg)</div>
         <div style="font-size:11.5px; color:var(--text-muted); line-height:1.45;">
-          Pilih beberapa file <code>.txt</code> kode animasi sekaligus untuk dirender otomatis berurutan.
+          Pilih beberapa file kode sekaligus. File berakhiran <code>.svg</code> atau berisi tag <code>&lt;svg&gt;</code> otomatis dirender dengan mode SVG Motion.
         </div>
-        <input id="bulkFileInput" type="file" accept=".txt,.js" multiple style="font-size:12px;">
+        <input id="bulkFileInput" type="file" accept=".txt,.js,.svg" multiple style="font-size:12px;">
         <div id="bulkList" class="bulk-list"></div>
         <div class="btn-row">
           <button id="btnStartBulk" class="btn btn-purple" disabled>🚀 Mulai Antrean (0)</button>
@@ -677,11 +779,8 @@
 
   <div id="toast" class="toast">Tersimpan!</div>
 
-  <script>
-    const STORAGE_AUTOSAVE = "ms_v2_autosave";
-    const STORAGE_PROJECTS = "ms_v2_projects";
-
-    const SAMPLE_CODE = `// Animasi Gelombang Neon & Partikel (Seamless Loop)
+  <!-- TEMPLATE CONTOH BAWAAN -->
+  <script type="text/plain" id="tplCanvas">// Animasi Gelombang Neon & Partikel (Seamless Loop)
 const bg = ctx.createLinearGradient(0, 0, w, h);
 bg.addColorStop(0, "#050816");
 bg.addColorStop(1, "#0f172a");
@@ -730,27 +829,125 @@ for (let i = 0; i < 12; i++) {
   ctx.fillStyle = i % 2 === 0 ? "#38bdf8" : "#f472b6";
   ctx.fill();
 }
-ctx.shadowBlur = 0;`;
+ctx.shadowBlur = 0;</script>
+
+  <script type="text/plain" id="tplSvg">// Contoh SVG Motion: Flat Vector Pegunungan & Kereta Cepat (Seamless Loop)
+const angle = progress * Math.PI * 2;
+const s = Math.min(w, h);
+
+const cloudSpan = w + s * 0.5;
+const c1x = ((w * 0.15 + progress * cloudSpan) % cloudSpan) - s * 0.25;
+const c2x = ((w * 0.65 + progress * cloudSpan) % cloudSpan) - s * 0.25;
+
+const trainW = s * 0.65;
+const trainSpan = w + trainW + s * 0.2;
+const trainX = ((progress * trainSpan) % trainSpan) - trainW - s * 0.1;
+
+const sunScale = 1 + 0.06 * Math.sin(angle * 2);
+const sunX = w * 0.78;
+const sunY = h * 0.22;
+const waterShift = Math.sin(angle) * (w * 0.02);
+
+let pillars = "";
+for (let i = 1; i <= 5; i++) {
+  const px = (w / 6) * i - s * 0.018;
+  pillars += `<rect x="${px}" y="${h * 0.67}" width="${s * 0.036}" height="${h * 0.33}" fill="#64748b"/>`;
+}
+
+return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="${w}" height="${h}" fill="url(#sky)"/>
+
+  <g transform="translate(${sunX},${sunY}) scale(${sunScale})">
+    <circle r="${s * 0.13}" fill="#fde047" opacity="0.28"/>
+    <circle r="${s * 0.09}" fill="#facc15"/>
+  </g>
+
+  <g fill="#ffffff" opacity="0.92">
+    <rect x="${c1x}" y="${h * 0.16}" width="${s * 0.22}" height="${s * 0.065}" rx="${s * 0.032}"/>
+    <circle cx="${c1x + s * 0.07}" cy="${h * 0.16}" r="${s * 0.045}"/>
+    <circle cx="${c1x + s * 0.14}" cy="${h * 0.15}" r="${s * 0.055}"/>
+
+    <rect x="${c2x}" y="${h * 0.26}" width="${s * 0.18}" height="${s * 0.052}" rx="${s * 0.026}"/>
+    <circle cx="${c2x + s * 0.06}" cy="${h * 0.26}" r="${s * 0.038}"/>
+    <circle cx="${c2x + s * 0.12}" cy="${h * 0.25}" r="${s * 0.044}"/>
+  </g>
+
+  <polygon points="${-w*0.05},${h*0.72} ${w*0.22},${h*0.26} ${w*0.48},${h*0.72}" fill="#1d4ed8"/>
+  <polygon points="${w*0.22},${h*0.26} ${w*0.16},${h*0.365} ${w*0.22},${h*0.34} ${w*0.28},${h*0.365}" fill="#f8fafc"/>
+
+  <polygon points="${w*0.28},${h*0.72} ${w*0.56},${h*0.22} ${w*0.84},${h*0.72}" fill="#2563eb"/>
+  <polygon points="${w*0.56},${h*0.22} ${w*0.495},${h*0.335} ${w*0.56},${h*0.305} ${w*0.625},${h*0.335}" fill="#ffffff"/>
+
+  <polygon points="${w*0.62},${h*0.72} ${w*0.86},${h*0.32} ${w*1.08},${h*0.72}" fill="#1e40af"/>
+
+  <rect x="0" y="${h * 0.7}" width="${w}" height="${h * 0.3}" fill="url(#lake)"/>
+  <g fill="#7dd3fc" opacity="0.35">
+    <rect x="${w*0.12 + waterShift}" y="${h*0.79}" width="${w*0.18}" height="${s*0.01}" rx="4"/>
+    <rect x="${w*0.52 - waterShift}" y="${h*0.86}" width="${w*0.24}" height="${s*0.01}" rx="4"/>
+    <rect x="${w*0.28 + waterShift}" y="${h*0.92}" width="${w*0.16}" height="${s*0.008}" rx="4"/>
+  </g>
+
+  ${pillars}
+  <rect x="0" y="${h * 0.65}" width="${w}" height="${s * 0.038}" fill="#475569"/>
+  <rect x="0" y="${h * 0.642}" width="${w}" height="${s * 0.01}" fill="#94a3b8"/>
+
+  <g transform="translate(${trainX}, ${h * 0.642 - s * 0.075})">
+    <rect x="0" y="0" width="${trainW}" height="${s * 0.072}" rx="${s * 0.025}" fill="#f8fafc"/>
+    <rect x="0" y="${s * 0.042}" width="${trainW}" height="${s * 0.016}" fill="#0ea5e9"/>
+    <rect x="${trainW * 0.08}" y="${s * 0.014}" width="${trainW * 0.14}" height="${s * 0.022}" rx="3" fill="#0f172a"/>
+    <rect x="${trainW * 0.27}" y="${s * 0.014}" width="${trainW * 0.14}" height="${s * 0.022}" rx="3" fill="#0f172a"/>
+    <rect x="${trainW * 0.46}" y="${s * 0.014}" width="${trainW * 0.14}" height="${s * 0.022}" rx="3" fill="#0f172a"/>
+    <rect x="${trainW * 0.65}" y="${s * 0.014}" width="${trainW * 0.14}" height="${s * 0.022}" rx="3" fill="#0f172a"/>
+    <rect x="${trainW * 0.84}" y="${s * 0.012}" width="${trainW * 0.12}" height="${s * 0.026}" rx="4" fill="#0284c7"/>
+  </g>
+</svg>`;</script>
+
+  <script>
+    const STORAGE_AUTOSAVE = "ms_v3_autosave";
+    const STORAGE_PROJECTS = "ms_v2_projects";
+
+    const SAMPLE_CANVAS_CODE = document.getElementById("tplCanvas").textContent.trim();
+    const SAMPLE_SVG_CODE = document.getElementById("tplSvg").textContent.trim();
 
     const canvas = document.getElementById("studioCanvas");
     const ctx = canvas.getContext("2d");
 
     const statusBadge = document.getElementById("statusBadge");
+    const modePill = document.getElementById("modePill");
     const timeDisplay = document.getElementById("timeDisplay");
     const btnPlayPause = document.getElementById("btnPlayPause");
     const btnRestart = document.getElementById("btnRestart");
     const toastEl = document.getElementById("toast");
 
+    const btnModeCanvas = document.getElementById("btnModeCanvas");
+    const btnModeSvg = document.getElementById("btnModeSvg");
+    const modeHint = document.getElementById("modeHint");
     const codeInput = document.getElementById("codeInput");
     const errorBox = document.getElementById("errorBox");
     const btnRun = document.getElementById("btnRun");
     const btnPaste = document.getElementById("btnPaste");
     const btnSample = document.getElementById("btnSample");
     const btnClear = document.getElementById("btnClear");
+
     const projectNameInput = document.getElementById("projectNameInput");
     const btnSaveProject = document.getElementById("btnSaveProject");
+    const btnBackupJson = document.getElementById("btnBackupJson");
+    const btnRestoreJson = document.getElementById("btnRestoreJson");
+    const importJsonInput = document.getElementById("importJsonInput");
     const projectList = document.getElementById("projectList");
 
+    const pTargetMode = document.getElementById("pTargetMode");
     const pTheme = document.getElementById("pTheme");
     const pStyle = document.getElementById("pStyle");
     const pColor = document.getElementById("pColor");
@@ -787,7 +984,16 @@ ctx.shadowBlur = 0;`;
     const btnStartBulk = document.getElementById("btnStartBulk");
     const btnClearBulk = document.getElementById("btnClearBulk");
 
+    let activeMode = "canvas";
+    let modeDrafts = { canvas: SAMPLE_CANVAS_CODE, svg: SAMPLE_SVG_CODE };
     let userDrawFn = null;
+    let userSvgFn = null;
+    let isRawSvgMode = false;
+    let rawSvgImg = null;
+    let lastSvgImg = null;
+    let svgDecodeBusy = false;
+    let svgLoadToken = 0;
+
     let isPlaying = true;
     let isRendering = false;
     let isBulkRunning = false;
@@ -811,16 +1017,15 @@ ctx.shadowBlur = 0;`;
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
     }
 
     function cleanCodeFromAI(raw) {
-      let cleaned = raw.trim();
-      cleaned = cleaned.replace(/^```[a-zA-Z]*\s*\n?/, "").replace(/\n?```\s*$/, "");
+      let cleaned = String(raw || "").trim();
+      cleaned = cleaned.replace(/^```[a-zA-Z0-9_-]*\s*\n?/, "").replace(/\n?```\s*$/, "");
       return cleaned.trim();
     }
 
-    // Tekstur grain ringan yang ramah GPU HP Android
     function initGrainTile() {
       const tile = document.createElement("canvas");
       tile.width = 96;
@@ -830,10 +1035,7 @@ ctx.shadowBlur = 0;`;
       const data = img.data;
       for (let i = 0; i < data.length; i += 4) {
         const v = Math.random() * 255;
-        data[i] = v;
-        data[i + 1] = v;
-        data[i + 2] = v;
-        data[i + 3] = 255;
+        data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = 255;
       }
       tCtx.putImageData(img, 0, 0);
       grainPattern = ctx.createPattern(tile, "repeat");
@@ -854,10 +1056,40 @@ ctx.shadowBlur = 0;`;
       ctx.restore();
     }
 
+    function setMode(newMode, skipLoadDraft = false) {
+      if (!skipLoadDraft) {
+        modeDrafts[activeMode] = codeInput.value;
+      }
+      activeMode = newMode === "svg" ? "svg" : "canvas";
+
+      btnModeCanvas.className = "mode-btn" + (activeMode === "canvas" ? " active-canvas" : "");
+      btnModeSvg.className = "mode-btn" + (activeMode === "svg" ? " active-svg" : "");
+      modePill.textContent = activeMode === "svg" ? "SVG MOTION" : "CANVAS JS";
+      modePill.className = "mode-pill" + (activeMode === "svg" ? " svg" : "");
+      pTargetMode.value = activeMode;
+
+      if (activeMode === "svg") {
+        modeHint.innerHTML = `<strong>Mode SVG Motion:</strong> Mendukung <strong>SVG Dinamis</strong> (JS dengan <code>return \`&lt;svg...&gt;\`</code> memakai <code>w, h, t, progress</code>) maupun <strong>SVG Statis</strong> (tempel langsung <code>&lt;svg&gt;...&lt;/svg&gt;</code>).`;
+      } else {
+        modeHint.innerHTML = `<strong>Mode Canvas JS:</strong> Menerima variabel <code>ctx</code>, <code>w</code>, <code>h</code>, <code>t</code>, dan <code>progress</code> (0 sampai 1).`;
+      }
+
+      if (!skipLoadDraft) {
+        codeInput.value = modeDrafts[activeMode] || (activeMode === "svg" ? SAMPLE_SVG_CODE : SAMPLE_CANVAS_CODE);
+      }
+      updateSummary();
+      compileCode();
+    }
+
+    btnModeCanvas.addEventListener("click", () => { if (activeMode !== "canvas") setMode("canvas"); });
+    btnModeSvg.addEventListener("click", () => { if (activeMode !== "svg") setMode("svg"); });
+
     function saveAutoState() {
       try {
+        modeDrafts[activeMode] = codeInput.value;
         localStorage.setItem(STORAGE_AUTOSAVE, JSON.stringify({
-          code: codeInput.value,
+          activeMode,
+          modeDrafts,
           ratio: optRatio.value,
           res: optRes.value,
           duration: optDuration.value,
@@ -871,10 +1103,16 @@ ctx.shadowBlur = 0;`;
 
     function loadAutoState() {
       try {
-        const raw = localStorage.getItem(STORAGE_AUTOSAVE);
+        const raw = localStorage.getItem(STORAGE_AUTOSAVE) || localStorage.getItem("ms_v2_autosave");
         if (!raw) return false;
         const data = JSON.parse(raw);
-        if (typeof data.code === "string" && data.code.trim()) codeInput.value = data.code;
+        if (data.modeDrafts) {
+          if (data.modeDrafts.canvas) modeDrafts.canvas = data.modeDrafts.canvas;
+          if (data.modeDrafts.svg) modeDrafts.svg = data.modeDrafts.svg;
+        } else if (typeof data.code === "string" && data.code.trim()) {
+          modeDrafts.canvas = data.code;
+        }
+        if (data.activeMode === "svg" || data.activeMode === "canvas") activeMode = data.activeMode;
         if (data.ratio) optRatio.value = data.ratio;
         if (data.res) optRes.value = data.res;
         if (data.duration) optDuration.value = data.duration;
@@ -901,11 +1139,12 @@ ctx.shadowBlur = 0;`;
       }
       projectList.innerHTML = "";
       list.forEach((proj) => {
+        const pMode = proj.mode === "svg" ? "svg" : "canvas";
         const item = document.createElement("div");
         item.className = "project-item";
         item.innerHTML = `
           <div class="project-meta">
-            <div class="project-name"></div>
+            <div class="project-name"><span class="mini-tag ${pMode === "svg" ? "svg" : ""}">${pMode.toUpperCase()}</span><span class="p-title" style="overflow:hidden; text-overflow:ellipsis;"></span></div>
             <div class="project-date"></div>
           </div>
           <div style="display:flex; gap:5px;">
@@ -913,12 +1152,12 @@ ctx.shadowBlur = 0;`;
             <button class="btn btn-danger btn-sm btn-del">✕</button>
           </div>
         `;
-        item.querySelector(".project-name").textContent = proj.name;
-        item.querySelector(".project-date").textContent = proj.date;
+        item.querySelector(".p-title").textContent = proj.name;
+        item.querySelector(".project-date").textContent = proj.date || "";
 
         item.querySelector(".btn-load").addEventListener("click", () => {
           codeInput.value = proj.code;
-          compileCode();
+          setMode(pMode, true);
           saveAutoState();
           showToast(`Membuka "${proj.name}"`);
         });
@@ -937,33 +1176,108 @@ ctx.shadowBlur = 0;`;
     btnSaveProject.addEventListener("click", () => {
       const code = cleanCodeFromAI(codeInput.value);
       if (!code) { showToast("Kode masih kosong!"); return; }
-      const name = projectNameInput.value.trim() || `Animasi ${new Date().toLocaleTimeString("id-ID")}`;
+      const name = projectNameInput.value.trim() || `${activeMode.toUpperCase()} ${new Date().toLocaleTimeString("id-ID")}`;
       const list = getSavedProjects();
       list.unshift({
         id: Date.now(),
         name,
+        mode: activeMode,
         code,
         date: new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
       });
       try {
-        localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(list.slice(0, 30)));
+        localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(list.slice(0, 60)));
         projectNameInput.value = "";
         renderProjectList();
         showToast(`"${name}" tersimpan!`);
       } catch (e) {
-        alert("Penyimpanan browser penuh. Hapus beberapa proyek lama terlebih dahulu.");
+        alert("Penyimpanan penuh. Lakukan Backup JSON lalu hapus beberapa proyek lama.");
+      }
+    });
+
+    btnBackupJson.addEventListener("click", () => {
+      const list = getSavedProjects();
+      if (!list.length) {
+        showToast("Belum ada proyek untuk dibackup!");
+        return;
+      }
+      const payload = {
+        app: "Motion Studio",
+        version: "3.0",
+        exportedAt: new Date().toISOString(),
+        totalProjects: list.length,
+        projects: list
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `motion-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Backup ${list.length} proyek diunduh!`);
+    });
+
+    btnRestoreJson.addEventListener("click", () => importJsonInput.click());
+
+    importJsonInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.projects) ? parsed.projects : null);
+        if (!incoming) throw new Error("Format file JSON tidak dikenali sebagai backup Motion Studio.");
+
+        const existing = getSavedProjects();
+        const existingKeys = new Set(existing.map((p) => `${p.name}::${p.code.slice(0, 80)}`));
+        let added = 0;
+
+        incoming.forEach((p, idx) => {
+          if (p && typeof p.code === "string" && p.code.trim()) {
+            const pName = typeof p.name === "string" && p.name.trim() ? p.name.trim() : `Proyek Restore ${idx + 1}`;
+            const key = `${pName}::${p.code.slice(0, 80)}`;
+            if (!existingKeys.has(key)) {
+              existingKeys.add(key);
+              existing.unshift({
+                id: Date.now() + idx,
+                name: pName,
+                mode: p.mode === "svg" ? "svg" : "canvas",
+                code: p.code,
+                date: p.date || "Hasil Restore"
+              });
+              added++;
+            }
+          }
+        });
+
+        if (!added) {
+          showToast("Semua proyek di file sudah ada.");
+        } else {
+          localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(existing.slice(0, 60)));
+          renderProjectList();
+          showToast(`${added} proyek berhasil direstore!`);
+        }
+      } catch (err) {
+        alert("Gagal Restore JSON: " + err.message);
+      } finally {
+        importJsonInput.value = "";
       }
     });
 
     function buildAIPrompt() {
-      const theme = pTheme.value.trim() || "Background abstrak modern";
+      const targetMode = pTargetMode.value;
+      const theme = pTheme.value.trim() || "Pemandangan flat vector modern";
       const style = pStyle.value;
       const color = pColor.value;
       const extra = pExtra.value.trim();
       const dur = getDuration();
       const ratio = optRatio.value;
 
-      promptOutput.value = `Buatkan kode animasi HTML5 Canvas 2D yang profesional, halus, ringan di HP, dan layak untuk video stock (microstock).
+      if (targetMode === "svg") {
+        promptOutput.value = `Buatkan kode SVG Motion (JavaScript yang mengembalikan string SVG vektor) yang tajam, halus, dan layak untuk video microstock.
 
 SPESIFIKASI VISUAL:
 - Tema: ${theme}
@@ -971,15 +1285,33 @@ SPESIFIKASI VISUAL:
 - Palet Warna: ${color}
 - Rasio Target: ${ratio}, Durasi: ${dur} detik${extra ? `\n- Tambahan Khusus: ${extra}` : ""}
 
-ATURAN WAJIB KODE (JANGAN DILANGGAR):
+ATURAN WAJIB KODE SVG MOTION (JANGAN DILANGGAR):
+1. Berikan HANYA isi kode JavaScript yang diakhiri pernyataan: return \`<svg xmlns="http://www.w3.org/2000/svg" width="\${w}" height="\${h}" viewBox="0 0 \${w} \${h}">...</svg>\`;
+2. TANPA tag <html>, <script>, atau fungsi pembungkus di luar kode.
+3. Gunakan variabel yang sudah otomatis tersedia: w (lebar), h (tinggi), t (detik), dan progress (0.0 sampai 1.0).
+4. Wajib SEAMLESS LOOP memakai Math.sin(progress * Math.PI * 2), Math.cos(progress * Math.PI * 2), atau rotasi (progress * 360).
+5. Gunakan elemen vektor standar SVG (<rect>, <circle>, <polygon>, <path>, <g transform="...">, <linearGradient>) dan hindari filter blur berat agar mulus di HP.
+6. Kembalikan dalam 1 blok kode JavaScript siap tempel.`;
+      } else {
+        promptOutput.value = `Buatkan kode animasi HTML5 Canvas 2D yang profesional, halus, ringan di HP, dan layak untuk video stock (microstock).
+
+SPESIFIKASI VISUAL:
+- Tema: ${theme}
+- Gaya Visual: ${style}
+- Palet Warna: ${color}
+- Rasio Target: ${ratio}, Durasi: ${dur} detik${extra ? `\n- Tambahan Khusus: ${extra}` : ""}
+
+ATURAN WAJIB KODE CANVAS JS (JANGAN DILANGGAR):
 1. Berikan HANYA isi kode JavaScript untuk menggambar 1 frame (TANPA tag <html>, <canvas>, <script>, fungsi pembungkus, atau requestAnimationFrame).
 2. Gunakan variabel yang sudah otomatis tersedia: ctx, w (lebar), h (tinggi), t (detik), dan progress (0.0 sampai 1.0).
-3. Wajib SEAMLESS LOOP menggunakan Math.sin(progress * Math.PI * 2) dan Math.cos(progress * Math.PI * 2).
+3. Wajib SEAMLESS LOOP memakai Math.sin(progress * Math.PI * 2) dan Math.cos(progress * Math.PI * 2).
 4. Wajib RESPONSIF memakai persentase dari w, h, atau Math.min(w, h).
-5. Hindari shadowBlur yang terlalu besar (>20) dan hindari Math.random() langsung di dalam loop agar tetap ringan di 1080p/2K.
-6. Kembalikan kode dalam 1 blok kode JavaScript yang siap langsung ditempel.`;
+5. Hindari shadowBlur > 20 dan hindari Math.random() langsung di dalam loop.
+6. Kembalikan dalam 1 blok kode JavaScript siap tempel.`;
+      }
     }
 
+    pTargetMode.addEventListener("change", buildAIPrompt);
     btnBuildPrompt.addEventListener("click", () => { buildAIPrompt(); showToast("Prompt diperbarui!"); });
 
     btnCopyPrompt.addEventListener("click", async () => {
@@ -1041,21 +1373,13 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
       const ratio = optRatio.value;
       let fullW = 1280, fullH = 720;
 
-      if (ratio === "16:9") {
-        fullH = base;
-        fullW = (base * 16) / 9;
-      } else if (ratio === "9:16") {
-        fullW = base;
-        fullH = (base * 16) / 9;
-      } else {
-        fullW = base;
-        fullH = base;
-      }
+      if (ratio === "16:9") { fullH = base; fullW = (base * 16) / 9; }
+      else if (ratio === "9:16") { fullW = base; fullH = (base * 16) / 9; }
+      else { fullW = base; fullH = base; }
 
       targetWidth = makeEven(fullW);
       targetHeight = makeEven(fullH);
 
-      // Saat preview saja & Mode Ringan aktif, batasi ukuran internal maks 640px agar anti-lag
       if (!forRender && optPreviewLite.checked && Math.max(targetWidth, targetHeight) > 640) {
         const factor = 640 / Math.max(targetWidth, targetHeight);
         canvas.width = makeEven(targetWidth * factor);
@@ -1065,6 +1389,7 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
         canvas.height = targetHeight;
       }
 
+      svgDecodeBusy = false;
       grainLabel.textContent = `${optGrain.value}%`;
       updateSummary();
       saveAutoState();
@@ -1075,7 +1400,7 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
       const dur = getDuration();
       const fps = optFps.value;
       const mbps = parseInt(optBitrate.value, 10) / 1000000;
-      sumDim.textContent = `${targetWidth} x ${targetHeight} px`;
+      sumDim.textContent = `${activeMode.toUpperCase()} • ${targetWidth}x${targetHeight}`;
       sumTime.textContent = `${dur} detik • ${fps} FPS`;
       sumFormat.textContent = selectedMime.label;
       sumBitrate.textContent = `${mbps} Mbps • Grain ${optGrain.value}%`;
@@ -1099,20 +1424,66 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
       if (!isRendering) statusBadge.textContent = isPlaying ? "Berjalan" : "Jeda";
     }
 
-    function compileCode(customRawCode) {
+    function normalizeSvgString(rawSvg, w, h) {
+      let s = String(rawSvg || "").trim();
+      if (!/<svg\b/i.test(s)) throw new Error("Kode SVG Motion harus mengembalikan tag <svg>...</svg>.");
+      if (!/xmlns=/i.test(s)) {
+        s = s.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      const openMatch = s.match(/<svg[^>]*>/i);
+      if (openMatch) {
+        let openTag = openMatch[0];
+        if (!/\bwidth=/i.test(openTag)) openTag = openTag.replace(/<svg\b/i, `<svg width="${w}"`);
+        if (!/\bheight=/i.test(openTag)) openTag = openTag.replace(/<svg\b/i, `<svg height="${h}"`);
+        s = s.replace(openMatch[0], openTag);
+      }
+      return s;
+    }
+
+    function compileCode(customRawCode, forcedMode) {
       clearError();
       const raw = customRawCode !== undefined ? customRawCode : codeInput.value;
       const code = cleanCodeFromAI(raw);
       if (customRawCode === undefined && code !== raw.trim()) codeInput.value = code;
 
+      const modeToUse = forcedMode || activeMode;
+      userDrawFn = null;
+      userSvgFn = null;
+      isRawSvgMode = false;
+      rawSvgImg = null;
+      lastSvgImg = null;
+      svgDecodeBusy = false;
+      svgLoadToken++;
+
       if (!code) {
-        userDrawFn = null;
         ctx.fillStyle = "#000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         return false;
       }
+
       try {
-        userDrawFn = new Function("ctx", "w", "h", "t", "progress", code);
+        if (modeToUse === "svg") {
+          if (/^(<\?xml[\s\S]*?)?<svg\b/i.test(code)) {
+            isRawSvgMode = true;
+            const prepared = normalizeSvgString(code, 1024, 1024);
+            const img = new Image();
+            const token = ++svgLoadToken;
+            img.onload = () => {
+              if (token !== svgLoadToken) return;
+              rawSvgImg = img;
+              drawSingleFrame(currentTime);
+            };
+            img.onerror = () => showError("Tag <svg> statis tidak valid atau rusak.");
+            img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(prepared);
+          } else {
+            userSvgFn = new Function("w", "h", "t", "progress", code);
+            const testOut = userSvgFn(canvas.width, canvas.height, 0, 0);
+            normalizeSvgString(testOut, canvas.width, canvas.height);
+          }
+        } else {
+          userDrawFn = new Function("ctx", "w", "h", "t", "progress", code);
+        }
+
         currentTime = 0;
         isPlaying = true;
         btnPlayPause.textContent = "⏸ Pause";
@@ -1120,34 +1491,109 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
         saveAutoState();
         return true;
       } catch (err) {
-        userDrawFn = null;
         showError(err.message);
         return false;
       }
     }
 
-    function drawSingleFrame(tVal) {
-      if (!userDrawFn) return;
-      const dur = getDuration();
-      const progress = Math.min(1, Math.max(0, tVal / dur));
-
+    function drawSvgImageToCanvas(img) {
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
-      ctx.shadowBlur = 0;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      applyFilmGrain();
+    }
+
+    function drawSingleFrame(tVal) {
+      const dur = getDuration();
+      const progress = Math.min(1, Math.max(0, tVal / dur));
+
+      if (activeMode === "canvas") {
+        if (!userDrawFn) return;
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.shadowBlur = 0;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        try {
+          userDrawFn(ctx, canvas.width, canvas.height, tVal, progress);
+        } catch (err) {
+          isPlaying = false;
+          btnPlayPause.textContent = "▶ Play";
+          showError(err.message);
+          if (isRendering) stopRendering(true);
+        }
+        ctx.restore();
+        applyFilmGrain();
+        return;
+      }
+
+      if (isRawSvgMode) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        bg.addColorStop(0, "#0f172a");
+        bg.addColorStop(1, "#1e293b");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (rawSvgImg) {
+          const angle = progress * Math.PI * 2;
+          const floatY = Math.sin(angle) * (canvas.height * 0.03);
+          const zoom = 1 + 0.04 * Math.sin(angle);
+          const pad = 0.78;
+          const iw = rawSvgImg.naturalWidth || 512;
+          const ih = rawSvgImg.naturalHeight || 512;
+          const ratio = Math.min((canvas.width * pad) / iw, (canvas.height * pad) / ih);
+          const dw = iw * ratio;
+          const dh = ih * ratio;
+
+          ctx.translate(canvas.width / 2, canvas.height / 2 + floatY);
+          ctx.scale(zoom, zoom);
+          ctx.drawImage(rawSvgImg, -dw / 2, -dh / 2, dw, dh);
+        }
+        ctx.restore();
+        applyFilmGrain();
+        return;
+      }
+
+      if (!userSvgFn) return;
+      if (svgDecodeBusy) {
+        if (lastSvgImg) drawSvgImageToCanvas(lastSvgImg);
+        return;
+      }
+
       try {
-        userDrawFn(ctx, canvas.width, canvas.height, tVal, progress);
+        const rawStr = userSvgFn(canvas.width, canvas.height, tVal, progress);
+        const svgStr = normalizeSvgString(rawStr, canvas.width, canvas.height);
+        svgDecodeBusy = true;
+        const token = ++svgLoadToken;
+        const img = new Image();
+        img.onload = () => {
+          if (token !== svgLoadToken) return;
+          lastSvgImg = img;
+          svgDecodeBusy = false;
+          drawSvgImageToCanvas(img);
+        };
+        img.onerror = () => {
+          svgDecodeBusy = false;
+          isPlaying = false;
+          btnPlayPause.textContent = "▶ Play";
+          showError("Gagal membaca gambar SVG. Periksa sintaks tag <svg>.");
+          if (isRendering) stopRendering(true);
+        };
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
       } catch (err) {
+        svgDecodeBusy = false;
         isPlaying = false;
         btnPlayPause.textContent = "▶ Play";
         showError(err.message);
         if (isRendering) stopRendering(true);
       }
-      ctx.restore();
-
-      applyFilmGrain();
     }
 
     function mainLoop(now) {
@@ -1168,7 +1614,7 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
           updateRenderUI(Math.floor((elapsed / dur) * 100));
         }
         timeDisplay.textContent = `${currentTime.toFixed(1)}s / ${dur.toFixed(1)}s`;
-      } else if (isPlaying && userDrawFn) {
+      } else if (isPlaying && (userDrawFn || userSvgFn || isRawSvgMode)) {
         currentTime = (currentTime + dt) % dur;
         drawSingleFrame(currentTime);
         timeDisplay.textContent = `${currentTime.toFixed(1)}s / ${dur.toFixed(1)}s`;
@@ -1179,23 +1625,23 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
 
     function updateRenderUI(percent) {
       progressBar.style.width = `${percent}%`;
-      progressText.textContent = `Merekam ${targetWidth}x${targetHeight}... ${percent}%`;
+      progressText.textContent = `Merekam ${activeMode.toUpperCase()} ${targetWidth}x${targetHeight}... ${percent}%`;
     }
 
     function renderVideoAsync(customFilePrefix) {
       return new Promise((resolve) => {
-        if (!userDrawFn && !compileCode()) {
+        if (!userDrawFn && !userSvgFn && !isRawSvgMode && !compileCode()) {
           resolve({ ok: false, reason: "Kode tidak valid" });
           return;
         }
         if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
-          alert("Browser ini belum mendukung perekaman video. Buka melalui Google Chrome.");
+          alert("Browser belum mendukung perekaman video. Buka melalui Google Chrome.");
           resolve({ ok: false, reason: "Tidak didukung" });
           return;
         }
 
-        // Naikkan kanvas ke resolusi PENUH khusus untuk proses render
         applyCanvasResolution(true);
+        svgDecodeBusy = false;
 
         activeRenderResolve = resolve;
         const fps = parseInt(optFps.value, 10);
@@ -1218,9 +1664,7 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
           };
 
           mediaRecorder.onstop = () => {
-            // Kembalikan preview ke mode ringan agar HP tetap lancar
             applyCanvasResolution(false);
-
             const wasCancelled = !recordedChunks.length;
             if (!wasCancelled) {
               if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
@@ -1228,7 +1672,7 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
               const blob = new Blob(recordedChunks, { type: blobType });
               activeBlobUrl = URL.createObjectURL(blob);
 
-              const safePrefix = (customFilePrefix || `motion-studio-${targetWidth}x${targetHeight}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+              const safePrefix = (customFilePrefix || `motion-${activeMode}-${targetWidth}x${targetHeight}`).replace(/[^a-zA-Z0-9_-]/g, "_");
               const fileName = `${safePrefix}-${Date.now()}.${selectedMime.ext}`;
               const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
 
@@ -1239,7 +1683,6 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
               resultBox.style.display = "flex";
               progressText.textContent = "Selesai! Video siap diunduh (100%)";
 
-              // Cek dukungan Web Share API di Android Chrome
               try {
                 const fileObj = new File([blob], fileName, { type: blobType.split(";")[0] });
                 if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
@@ -1312,9 +1755,7 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
 
     btnShareVideo.addEventListener("click", async () => {
       if (!lastRenderedFile) return;
-      try {
-        await navigator.share({ files: [lastRenderedFile], title: "Hasil Motion Studio" });
-      } catch (e) {}
+      try { await navigator.share({ files: [lastRenderedFile], title: "Hasil Motion Studio" }); } catch (e) {}
     });
 
     function renderBulkList() {
@@ -1327,7 +1768,7 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
           <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:68%;"></span>
           <span class="bulk-status ${statusClass}">${item.status}</span>
         `;
-        row.firstElementChild.textContent = item.name;
+        row.firstElementChild.textContent = `[${item.mode.toUpperCase()}] ${item.name}`;
         bulkList.appendChild(row);
       });
       btnStartBulk.textContent = `🚀 Mulai Antrean (${bulkQueue.length})`;
@@ -1339,7 +1780,13 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
       bulkQueue = [];
       for (const f of files) {
         const text = await f.text();
-        bulkQueue.push({ name: f.name.replace(/\.(txt|js)$/i, ""), code: text, status: "Menunggu" });
+        const isSvgFile = /\.svg$/i.test(f.name) || /<svg\b/i.test(text);
+        bulkQueue.push({
+          name: f.name.replace(/\.(txt|js|svg)$/i, ""),
+          mode: isSvgFile ? "svg" : "canvas",
+          code: text,
+          status: "Menunggu"
+        });
       }
       renderBulkList();
     });
@@ -1364,7 +1811,8 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
         renderBulkList();
 
         codeInput.value = item.code;
-        if (!compileCode(item.code)) {
+        setMode(item.mode, true);
+        if (!compileCode(item.code, item.mode)) {
           item.status = "Error";
           renderBulkList();
           continue;
@@ -1387,15 +1835,30 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
       statusBadge.textContent = isPlaying ? "Berjalan" : "Jeda";
     });
 
-    btnRestart.addEventListener("click", () => { currentTime = 0; drawSingleFrame(0); });
+    btnRestart.addEventListener("click", () => {
+      currentTime = 0;
+      svgDecodeBusy = false;
+      drawSingleFrame(0);
+    });
+
     btnRun.addEventListener("click", () => { if (compileCode()) showToast("Kode berhasil dijalankan!"); });
-    btnSample.addEventListener("click", () => { codeInput.value = SAMPLE_CODE; compileCode(); showToast("Contoh dimuat"); });
+
+    btnSample.addEventListener("click", () => {
+      codeInput.value = activeMode === "svg" ? SAMPLE_SVG_CODE : SAMPLE_CANVAS_CODE;
+      compileCode();
+      showToast(`Contoh ${activeMode.toUpperCase()} dimuat`);
+    });
+
     btnClear.addEventListener("click", () => { codeInput.value = ""; compileCode(); });
 
     btnPaste.addEventListener("click", async () => {
       try {
         const text = await navigator.clipboard.readText();
-        if (text) { codeInput.value = cleanCodeFromAI(text); compileCode(); showToast("Kode ditempel!"); }
+        if (text) {
+          codeInput.value = cleanCodeFromAI(text);
+          compileCode();
+          showToast("Kode ditempel!");
+        }
       } catch (err) {
         alert("Tekan lama di kotak kode lalu pilih Tempel (Paste), kemudian tekan Jalankan.");
       }
@@ -1406,14 +1869,13 @@ ATURAN WAJIB KODE (JANGAN DILANGGAR):
 
     detectSupportedFormat();
     initGrainTile();
-    const loaded = loadAutoState();
-    if (!loaded || !codeInput.value.trim()) codeInput.value = SAMPLE_CODE;
+    loadAutoState();
+    codeInput.value = modeDrafts[activeMode] || (activeMode === "svg" ? SAMPLE_SVG_CODE : SAMPLE_CANVAS_CODE);
+    setMode(activeMode, true);
     renderProjectList();
     applyCanvasResolution(false);
     buildAIPrompt();
-    compileCode();
     requestAnimationFrame(mainLoop);
   </script>
 </body>
 </html>
-    
