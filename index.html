@@ -660,4 +660,760 @@
       </div>
 
       <div class="card">
-        <div class="c
+        <div class="card-title">📦 Bulk Render (Banyak File .txt)</div>
+        <div style="font-size:11.5px; color:var(--text-muted); line-height:1.45;">
+          Pilih beberapa file <code>.txt</code> kode animasi sekaligus untuk dirender otomatis berurutan.
+        </div>
+        <input id="bulkFileInput" type="file" accept=".txt,.js" multiple style="font-size:12px;">
+        <div id="bulkList" class="bulk-list"></div>
+        <div class="btn-row">
+          <button id="btnStartBulk" class="btn btn-purple" disabled>🚀 Mulai Antrean (0)</button>
+          <button id="btnClearBulk" class="btn btn-sm" style="flex:0;">Reset</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <div id="toast" class="toast">Tersimpan!</div>
+
+  <script>
+    const STORAGE_AUTOSAVE = "ms_v2_autosave";
+    const STORAGE_PROJECTS = "ms_v2_projects";
+
+    const SAMPLE_CODE = `// Animasi Gelombang Neon & Partikel (Seamless Loop)
+const bg = ctx.createLinearGradient(0, 0, w, h);
+bg.addColorStop(0, "#050816");
+bg.addColorStop(1, "#0f172a");
+ctx.fillStyle = bg;
+ctx.fillRect(0, 0, w, h);
+
+const angle = progress * Math.PI * 2;
+const cx = w / 2;
+const cy = h / 2;
+const scale = Math.min(w, h);
+
+const colors = ["#38bdf8", "#818cf8", "#ec4899"];
+for (let j = 0; j < 3; j++) {
+  ctx.beginPath();
+  for (let x = 0; x <= w; x += Math.max(8, w / 80)) {
+    const nx = x / w;
+    const wave = Math.sin(nx * Math.PI * 4 + angle + j * 1.4) * (scale * 0.08);
+    const wave2 = Math.cos(nx * Math.PI * 2 - angle) * (scale * 0.04);
+    const y = cy + wave + wave2 + (j - 1) * (scale * 0.06);
+    if (x === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = colors[j];
+  ctx.lineWidth = Math.max(2, scale * 0.006);
+  ctx.shadowColor = colors[j];
+  ctx.shadowBlur = 12;
+  ctx.stroke();
+}
+
+ctx.shadowBlur = 16;
+const radius = scale * (0.16 + 0.03 * Math.sin(angle * 2));
+ctx.beginPath();
+ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+ctx.strokeStyle = "#ffffff";
+ctx.lineWidth = Math.max(2, scale * 0.008);
+ctx.stroke();
+
+ctx.shadowBlur = 8;
+for (let i = 0; i < 12; i++) {
+  const a = angle + (i / 12) * Math.PI * 2;
+  const dist = scale * (0.26 + 0.05 * Math.sin(angle * 2 + i));
+  const px = cx + Math.cos(a) * dist;
+  const py = cy + Math.sin(a) * dist;
+  ctx.beginPath();
+  ctx.arc(px, py, Math.max(3, scale * 0.01), 0, Math.PI * 2);
+  ctx.fillStyle = i % 2 === 0 ? "#38bdf8" : "#f472b6";
+  ctx.fill();
+}
+ctx.shadowBlur = 0;`;
+
+    const canvas = document.getElementById("studioCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const statusBadge = document.getElementById("statusBadge");
+    const timeDisplay = document.getElementById("timeDisplay");
+    const btnPlayPause = document.getElementById("btnPlayPause");
+    const btnRestart = document.getElementById("btnRestart");
+    const toastEl = document.getElementById("toast");
+
+    const codeInput = document.getElementById("codeInput");
+    const errorBox = document.getElementById("errorBox");
+    const btnRun = document.getElementById("btnRun");
+    const btnPaste = document.getElementById("btnPaste");
+    const btnSample = document.getElementById("btnSample");
+    const btnClear = document.getElementById("btnClear");
+    const projectNameInput = document.getElementById("projectNameInput");
+    const btnSaveProject = document.getElementById("btnSaveProject");
+    const projectList = document.getElementById("projectList");
+
+    const pTheme = document.getElementById("pTheme");
+    const pStyle = document.getElementById("pStyle");
+    const pColor = document.getElementById("pColor");
+    const pExtra = document.getElementById("pExtra");
+    const btnBuildPrompt = document.getElementById("btnBuildPrompt");
+    const btnCopyPrompt = document.getElementById("btnCopyPrompt");
+    const promptOutput = document.getElementById("promptOutput");
+
+    const optRatio = document.getElementById("optRatio");
+    const optRes = document.getElementById("optRes");
+    const optDuration = document.getElementById("optDuration");
+    const optFps = document.getElementById("optFps");
+    const optBitrate = document.getElementById("optBitrate");
+    const optGrain = document.getElementById("optGrain");
+    const optPreviewLite = document.getElementById("optPreviewLite");
+    const grainLabel = document.getElementById("grainLabel");
+
+    const sumDim = document.getElementById("sumDim");
+    const sumTime = document.getElementById("sumTime");
+    const sumFormat = document.getElementById("sumFormat");
+    const sumBitrate = document.getElementById("sumBitrate");
+    const btnStartRender = document.getElementById("btnStartRender");
+    const btnCancelRender = document.getElementById("btnCancelRender");
+    const progressBar = document.getElementById("progressBar");
+    const progressText = document.getElementById("progressText");
+    const resultBox = document.getElementById("resultBox");
+    const resultTitle = document.getElementById("resultTitle");
+    const resultVideo = document.getElementById("resultVideo");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const btnShareVideo = document.getElementById("btnShareVideo");
+
+    const bulkFileInput = document.getElementById("bulkFileInput");
+    const bulkList = document.getElementById("bulkList");
+    const btnStartBulk = document.getElementById("btnStartBulk");
+    const btnClearBulk = document.getElementById("btnClearBulk");
+
+    let userDrawFn = null;
+    let isPlaying = true;
+    let isRendering = false;
+    let isBulkRunning = false;
+    let bulkAborted = false;
+    let currentTime = 0;
+    let lastTimestamp = performance.now();
+    let renderStartTime = 0;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let activeBlobUrl = null;
+    let lastRenderedFile = null;
+    let activeRenderResolve = null;
+    let targetWidth = 1280;
+    let targetHeight = 720;
+    let selectedMime = { mimeType: "", ext: "webm", label: "WebM" };
+    let bulkQueue = [];
+    let grainPattern = null;
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    function cleanCodeFromAI(raw) {
+      let cleaned = raw.trim();
+      cleaned = cleaned.replace(/^```[a-zA-Z]*\s*\n?/, "").replace(/\n?```\s*$/, "");
+      return cleaned.trim();
+    }
+
+    // Tekstur grain ringan yang ramah GPU HP Android
+    function initGrainTile() {
+      const tile = document.createElement("canvas");
+      tile.width = 96;
+      tile.height = 96;
+      const tCtx = tile.getContext("2d");
+      const img = tCtx.createImageData(96, 96);
+      const data = img.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const v = Math.random() * 255;
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+        data[i + 3] = 255;
+      }
+      tCtx.putImageData(img, 0, 0);
+      grainPattern = ctx.createPattern(tile, "repeat");
+    }
+
+    function applyFilmGrain() {
+      const level = parseInt(optGrain.value, 10);
+      if (!level || !grainPattern) return;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = level / 220;
+      ctx.globalCompositeOperation = "source-over";
+      const ox = Math.floor(Math.random() * 96);
+      const oy = Math.floor(Math.random() * 96);
+      ctx.translate(-ox, -oy);
+      ctx.fillStyle = grainPattern;
+      ctx.fillRect(ox, oy, canvas.width + 96, canvas.height + 96);
+      ctx.restore();
+    }
+
+    function saveAutoState() {
+      try {
+        localStorage.setItem(STORAGE_AUTOSAVE, JSON.stringify({
+          code: codeInput.value,
+          ratio: optRatio.value,
+          res: optRes.value,
+          duration: optDuration.value,
+          fps: optFps.value,
+          bitrate: optBitrate.value,
+          grain: optGrain.value,
+          previewLite: optPreviewLite.checked
+        }));
+      } catch (e) {}
+    }
+
+    function loadAutoState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_AUTOSAVE);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (typeof data.code === "string" && data.code.trim()) codeInput.value = data.code;
+        if (data.ratio) optRatio.value = data.ratio;
+        if (data.res) optRes.value = data.res;
+        if (data.duration) optDuration.value = data.duration;
+        if (data.fps) optFps.value = data.fps;
+        if (data.bitrate) optBitrate.value = data.bitrate;
+        if (data.grain !== undefined) optGrain.value = data.grain;
+        if (typeof data.previewLite === "boolean") optPreviewLite.checked = data.previewLite;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function getSavedProjects() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_PROJECTS) || "[]"); }
+      catch (e) { return []; }
+    }
+
+    function renderProjectList() {
+      const list = getSavedProjects();
+      if (!list.length) {
+        projectList.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); text-align:center; padding:8px;">Belum ada proyek tersimpan.</div>`;
+        return;
+      }
+      projectList.innerHTML = "";
+      list.forEach((proj) => {
+        const item = document.createElement("div");
+        item.className = "project-item";
+        item.innerHTML = `
+          <div class="project-meta">
+            <div class="project-name"></div>
+            <div class="project-date"></div>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button class="btn btn-primary btn-sm btn-load">Buka</button>
+            <button class="btn btn-danger btn-sm btn-del">✕</button>
+          </div>
+        `;
+        item.querySelector(".project-name").textContent = proj.name;
+        item.querySelector(".project-date").textContent = proj.date;
+
+        item.querySelector(".btn-load").addEventListener("click", () => {
+          codeInput.value = proj.code;
+          compileCode();
+          saveAutoState();
+          showToast(`Membuka "${proj.name}"`);
+        });
+
+        item.querySelector(".btn-del").addEventListener("click", () => {
+          const updated = getSavedProjects().filter((p) => p.id !== proj.id);
+          try { localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(updated)); } catch (e) {}
+          renderProjectList();
+          showToast("Proyek dihapus");
+        });
+
+        projectList.appendChild(item);
+      });
+    }
+
+    btnSaveProject.addEventListener("click", () => {
+      const code = cleanCodeFromAI(codeInput.value);
+      if (!code) { showToast("Kode masih kosong!"); return; }
+      const name = projectNameInput.value.trim() || `Animasi ${new Date().toLocaleTimeString("id-ID")}`;
+      const list = getSavedProjects();
+      list.unshift({
+        id: Date.now(),
+        name,
+        code,
+        date: new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+      });
+      try {
+        localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(list.slice(0, 30)));
+        projectNameInput.value = "";
+        renderProjectList();
+        showToast(`"${name}" tersimpan!`);
+      } catch (e) {
+        alert("Penyimpanan browser penuh. Hapus beberapa proyek lama terlebih dahulu.");
+      }
+    });
+
+    function buildAIPrompt() {
+      const theme = pTheme.value.trim() || "Background abstrak modern";
+      const style = pStyle.value;
+      const color = pColor.value;
+      const extra = pExtra.value.trim();
+      const dur = getDuration();
+      const ratio = optRatio.value;
+
+      promptOutput.value = `Buatkan kode animasi HTML5 Canvas 2D yang profesional, halus, ringan di HP, dan layak untuk video stock (microstock).
+
+SPESIFIKASI VISUAL:
+- Tema: ${theme}
+- Gaya Visual: ${style}
+- Palet Warna: ${color}
+- Rasio Target: ${ratio}, Durasi: ${dur} detik${extra ? `\n- Tambahan Khusus: ${extra}` : ""}
+
+ATURAN WAJIB KODE (JANGAN DILANGGAR):
+1. Berikan HANYA isi kode JavaScript untuk menggambar 1 frame (TANPA tag <html>, <canvas>, <script>, fungsi pembungkus, atau requestAnimationFrame).
+2. Gunakan variabel yang sudah otomatis tersedia: ctx, w (lebar), h (tinggi), t (detik), dan progress (0.0 sampai 1.0).
+3. Wajib SEAMLESS LOOP menggunakan Math.sin(progress * Math.PI * 2) dan Math.cos(progress * Math.PI * 2).
+4. Wajib RESPONSIF memakai persentase dari w, h, atau Math.min(w, h).
+5. Hindari shadowBlur yang terlalu besar (>20) dan hindari Math.random() langsung di dalam loop agar tetap ringan di 1080p/2K.
+6. Kembalikan kode dalam 1 blok kode JavaScript yang siap langsung ditempel.`;
+    }
+
+    btnBuildPrompt.addEventListener("click", () => { buildAIPrompt(); showToast("Prompt diperbarui!"); });
+
+    btnCopyPrompt.addEventListener("click", async () => {
+      buildAIPrompt();
+      try {
+        await navigator.clipboard.writeText(promptOutput.value);
+        showToast("Prompt disalin!");
+      } catch (e) {
+        promptOutput.select();
+        document.execCommand("copy");
+        showToast("Prompt disalin!");
+      }
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "tabPrompt") buildAIPrompt();
+        updateSummary();
+      });
+    });
+
+    function detectSupportedFormat() {
+      if (typeof MediaRecorder === "undefined") {
+        selectedMime = { mimeType: "", ext: "mp4", label: "Tidak didukung" };
+        return;
+      }
+      const candidates = [
+        { mimeType: "video/mp4;codecs=avc1.42E01E", ext: "mp4", label: "MP4 (H.264)" },
+        { mimeType: "video/mp4", ext: "mp4", label: "MP4" },
+        { mimeType: "video/webm;codecs=vp9", ext: "webm", label: "WebM (VP9)" },
+        { mimeType: "video/webm;codecs=vp8", ext: "webm", label: "WebM (VP8)" },
+        { mimeType: "video/webm", ext: "webm", label: "WebM" }
+      ];
+      for (const c of candidates) {
+        if (MediaRecorder.isTypeSupported(c.mimeType)) {
+          selectedMime = c;
+          return;
+        }
+      }
+      selectedMime = { mimeType: "", ext: "webm", label: "Default Browser" };
+    }
+
+    function getDuration() {
+      const val = parseFloat(optDuration.value);
+      return isNaN(val) || val < 2 ? 6 : Math.min(val, 60);
+    }
+
+    function makeEven(n) {
+      const r = Math.round(n);
+      return r % 2 === 0 ? r : r + 1;
+    }
+
+    function applyCanvasResolution(forRender = false) {
+      const base = parseInt(optRes.value, 10);
+      const ratio = optRatio.value;
+      let fullW = 1280, fullH = 720;
+
+      if (ratio === "16:9") {
+        fullH = base;
+        fullW = (base * 16) / 9;
+      } else if (ratio === "9:16") {
+        fullW = base;
+        fullH = (base * 16) / 9;
+      } else {
+        fullW = base;
+        fullH = base;
+      }
+
+      targetWidth = makeEven(fullW);
+      targetHeight = makeEven(fullH);
+
+      // Saat preview saja & Mode Ringan aktif, batasi ukuran internal maks 640px agar anti-lag
+      if (!forRender && optPreviewLite.checked && Math.max(targetWidth, targetHeight) > 640) {
+        const factor = 640 / Math.max(targetWidth, targetHeight);
+        canvas.width = makeEven(targetWidth * factor);
+        canvas.height = makeEven(targetHeight * factor);
+      } else {
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+      }
+
+      grainLabel.textContent = `${optGrain.value}%`;
+      updateSummary();
+      saveAutoState();
+      drawSingleFrame(currentTime);
+    }
+
+    function updateSummary() {
+      const dur = getDuration();
+      const fps = optFps.value;
+      const mbps = parseInt(optBitrate.value, 10) / 1000000;
+      sumDim.textContent = `${targetWidth} x ${targetHeight} px`;
+      sumTime.textContent = `${dur} detik • ${fps} FPS`;
+      sumFormat.textContent = selectedMime.label;
+      sumBitrate.textContent = `${mbps} Mbps • Grain ${optGrain.value}%`;
+      timeDisplay.textContent = `${currentTime.toFixed(1)}s / ${dur.toFixed(1)}s`;
+    }
+
+    [optRatio, optRes, optDuration, optFps, optBitrate, optGrain, optPreviewLite].forEach((el) => {
+      el.addEventListener("input", () => applyCanvasResolution(false));
+      el.addEventListener("change", () => applyCanvasResolution(false));
+    });
+
+    function showError(msg) {
+      errorBox.style.display = "block";
+      errorBox.textContent = "Error Kode: " + msg;
+      statusBadge.textContent = "Error";
+    }
+
+    function clearError() {
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+      if (!isRendering) statusBadge.textContent = isPlaying ? "Berjalan" : "Jeda";
+    }
+
+    function compileCode(customRawCode) {
+      clearError();
+      const raw = customRawCode !== undefined ? customRawCode : codeInput.value;
+      const code = cleanCodeFromAI(raw);
+      if (customRawCode === undefined && code !== raw.trim()) codeInput.value = code;
+
+      if (!code) {
+        userDrawFn = null;
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return false;
+      }
+      try {
+        userDrawFn = new Function("ctx", "w", "h", "t", "progress", code);
+        currentTime = 0;
+        isPlaying = true;
+        btnPlayPause.textContent = "⏸ Pause";
+        statusBadge.textContent = "Berjalan";
+        saveAutoState();
+        return true;
+      } catch (err) {
+        userDrawFn = null;
+        showError(err.message);
+        return false;
+      }
+    }
+
+    function drawSingleFrame(tVal) {
+      if (!userDrawFn) return;
+      const dur = getDuration();
+      const progress = Math.min(1, Math.max(0, tVal / dur));
+
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.shadowBlur = 0;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      try {
+        userDrawFn(ctx, canvas.width, canvas.height, tVal, progress);
+      } catch (err) {
+        isPlaying = false;
+        btnPlayPause.textContent = "▶ Play";
+        showError(err.message);
+        if (isRendering) stopRendering(true);
+      }
+      ctx.restore();
+
+      applyFilmGrain();
+    }
+
+    function mainLoop(now) {
+      const dt = Math.min((now - lastTimestamp) / 1000, 0.1);
+      lastTimestamp = now;
+      const dur = getDuration();
+
+      if (isRendering) {
+        const elapsed = (now - renderStartTime) / 1000;
+        if (elapsed >= dur) {
+          currentTime = dur;
+          drawSingleFrame(dur);
+          updateRenderUI(100);
+          stopRendering(false);
+        } else {
+          currentTime = elapsed;
+          drawSingleFrame(currentTime);
+          updateRenderUI(Math.floor((elapsed / dur) * 100));
+        }
+        timeDisplay.textContent = `${currentTime.toFixed(1)}s / ${dur.toFixed(1)}s`;
+      } else if (isPlaying && userDrawFn) {
+        currentTime = (currentTime + dt) % dur;
+        drawSingleFrame(currentTime);
+        timeDisplay.textContent = `${currentTime.toFixed(1)}s / ${dur.toFixed(1)}s`;
+      }
+
+      requestAnimationFrame(mainLoop);
+    }
+
+    function updateRenderUI(percent) {
+      progressBar.style.width = `${percent}%`;
+      progressText.textContent = `Merekam ${targetWidth}x${targetHeight}... ${percent}%`;
+    }
+
+    function renderVideoAsync(customFilePrefix) {
+      return new Promise((resolve) => {
+        if (!userDrawFn && !compileCode()) {
+          resolve({ ok: false, reason: "Kode tidak valid" });
+          return;
+        }
+        if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
+          alert("Browser ini belum mendukung perekaman video. Buka melalui Google Chrome.");
+          resolve({ ok: false, reason: "Tidak didukung" });
+          return;
+        }
+
+        // Naikkan kanvas ke resolusi PENUH khusus untuk proses render
+        applyCanvasResolution(true);
+
+        activeRenderResolve = resolve;
+        const fps = parseInt(optFps.value, 10);
+        const bitrate = parseInt(optBitrate.value, 10);
+
+        recordedChunks = [];
+        lastRenderedFile = null;
+        btnShareVideo.style.display = "none";
+        if (!isBulkRunning) resultBox.style.display = "none";
+
+        try {
+          const stream = canvas.captureStream(fps);
+          const options = { videoBitsPerSecond: bitrate };
+          if (selectedMime.mimeType) options.mimeType = selectedMime.mimeType;
+
+          mediaRecorder = new MediaRecorder(stream, options);
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            // Kembalikan preview ke mode ringan agar HP tetap lancar
+            applyCanvasResolution(false);
+
+            const wasCancelled = !recordedChunks.length;
+            if (!wasCancelled) {
+              if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+              const blobType = selectedMime.mimeType || "video/webm";
+              const blob = new Blob(recordedChunks, { type: blobType });
+              activeBlobUrl = URL.createObjectURL(blob);
+
+              const safePrefix = (customFilePrefix || `motion-studio-${targetWidth}x${targetHeight}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+              const fileName = `${safePrefix}-${Date.now()}.${selectedMime.ext}`;
+              const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+
+              resultTitle.textContent = `✅ Render Selesai! (${sizeMB} MB • ${selectedMime.ext.toUpperCase()})`;
+              resultVideo.src = activeBlobUrl;
+              downloadBtn.href = activeBlobUrl;
+              downloadBtn.download = fileName;
+              resultBox.style.display = "flex";
+              progressText.textContent = "Selesai! Video siap diunduh (100%)";
+
+              // Cek dukungan Web Share API di Android Chrome
+              try {
+                const fileObj = new File([blob], fileName, { type: blobType.split(";")[0] });
+                if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+                  lastRenderedFile = fileObj;
+                  btnShareVideo.style.display = "block";
+                }
+              } catch (e) {}
+
+              downloadBtn.click();
+            }
+
+            if (activeRenderResolve) {
+              const fn = activeRenderResolve;
+              activeRenderResolve = null;
+              fn({ ok: !wasCancelled });
+            }
+          };
+
+          isRendering = true;
+          currentTime = 0;
+          renderStartTime = performance.now();
+          drawSingleFrame(0);
+          mediaRecorder.start(100);
+
+          statusBadge.textContent = "● Merekam";
+          statusBadge.classList.add("recording");
+          btnStartRender.disabled = true;
+          btnStartBulk.disabled = true;
+          btnCancelRender.style.display = "block";
+          btnPlayPause.disabled = true;
+          updateRenderUI(0);
+        } catch (err) {
+          applyCanvasResolution(false);
+          stopRendering(true);
+          if (activeRenderResolve) {
+            const fn = activeRenderResolve;
+            activeRenderResolve = null;
+            fn({ ok: false, reason: err.message });
+          }
+        }
+      });
+    }
+
+    function stopRendering(isCancelled) {
+      isRendering = false;
+      if (isCancelled) bulkAborted = true;
+      statusBadge.classList.remove("recording");
+      statusBadge.textContent = "Siap";
+      btnStartRender.disabled = false;
+      btnStartBulk.disabled = bulkQueue.length === 0;
+      btnCancelRender.style.display = "none";
+      btnPlayPause.disabled = false;
+
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        if (isCancelled) {
+          recordedChunks = [];
+          progressBar.style.width = "0%";
+          progressText.textContent = "Render dibatalkan.";
+        }
+        mediaRecorder.stop();
+      } else {
+        applyCanvasResolution(false);
+        if (activeRenderResolve) {
+          const fn = activeRenderResolve;
+          activeRenderResolve = null;
+          fn({ ok: false });
+        }
+      }
+    }
+
+    btnShareVideo.addEventListener("click", async () => {
+      if (!lastRenderedFile) return;
+      try {
+        await navigator.share({ files: [lastRenderedFile], title: "Hasil Motion Studio" });
+      } catch (e) {}
+    });
+
+    function renderBulkList() {
+      bulkList.innerHTML = "";
+      bulkQueue.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "bulk-item";
+        const statusClass = item.status === "Selesai" ? "done" : item.status === "Merekam" ? "active" : item.status === "Error" ? "err" : "";
+        row.innerHTML = `
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:68%;"></span>
+          <span class="bulk-status ${statusClass}">${item.status}</span>
+        `;
+        row.firstElementChild.textContent = item.name;
+        bulkList.appendChild(row);
+      });
+      btnStartBulk.textContent = `🚀 Mulai Antrean (${bulkQueue.length})`;
+      btnStartBulk.disabled = bulkQueue.length === 0 || isRendering || isBulkRunning;
+    }
+
+    bulkFileInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      bulkQueue = [];
+      for (const f of files) {
+        const text = await f.text();
+        bulkQueue.push({ name: f.name.replace(/\.(txt|js)$/i, ""), code: text, status: "Menunggu" });
+      }
+      renderBulkList();
+    });
+
+    btnClearBulk.addEventListener("click", () => {
+      if (isBulkRunning) return;
+      bulkQueue = [];
+      bulkFileInput.value = "";
+      renderBulkList();
+    });
+
+    btnStartBulk.addEventListener("click", async () => {
+      if (!bulkQueue.length || isRendering) return;
+      isBulkRunning = true;
+      bulkAborted = false;
+      btnStartBulk.disabled = true;
+
+      for (let i = 0; i < bulkQueue.length; i++) {
+        if (bulkAborted) break;
+        const item = bulkQueue[i];
+        item.status = "Merekam";
+        renderBulkList();
+
+        codeInput.value = item.code;
+        if (!compileCode(item.code)) {
+          item.status = "Error";
+          renderBulkList();
+          continue;
+        }
+
+        const res = await renderVideoAsync(item.name);
+        item.status = res.ok ? "Selesai" : "Error";
+        renderBulkList();
+        await new Promise((r) => setTimeout(r, 700));
+      }
+
+      isBulkRunning = false;
+      btnStartBulk.disabled = bulkQueue.length === 0;
+      if (!bulkAborted) showToast("Semua antrean selesai!");
+    });
+
+    btnPlayPause.addEventListener("click", () => {
+      isPlaying = !isPlaying;
+      btnPlayPause.textContent = isPlaying ? "⏸ Pause" : "▶ Play";
+      statusBadge.textContent = isPlaying ? "Berjalan" : "Jeda";
+    });
+
+    btnRestart.addEventListener("click", () => { currentTime = 0; drawSingleFrame(0); });
+    btnRun.addEventListener("click", () => { if (compileCode()) showToast("Kode berhasil dijalankan!"); });
+    btnSample.addEventListener("click", () => { codeInput.value = SAMPLE_CODE; compileCode(); showToast("Contoh dimuat"); });
+    btnClear.addEventListener("click", () => { codeInput.value = ""; compileCode(); });
+
+    btnPaste.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) { codeInput.value = cleanCodeFromAI(text); compileCode(); showToast("Kode ditempel!"); }
+      } catch (err) {
+        alert("Tekan lama di kotak kode lalu pilih Tempel (Paste), kemudian tekan Jalankan.");
+      }
+    });
+
+    btnStartRender.addEventListener("click", () => renderVideoAsync());
+    btnCancelRender.addEventListener("click", () => stopRendering(true));
+
+    detectSupportedFormat();
+    initGrainTile();
+    const loaded = loadAutoState();
+    if (!loaded || !codeInput.value.trim()) codeInput.value = SAMPLE_CODE;
+    renderProjectList();
+    applyCanvasResolution(false);
+    buildAIPrompt();
+    compileCode();
+    requestAnimationFrame(mainLoop);
+  </script>
+</body>
+</html>
+    
