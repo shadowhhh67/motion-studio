@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <title>Motion Studio v2.1</title>
+  <style>
+    :root {
+      --bg-main: #0b1120;
+      --bg-card: #131c31;
+      --bg-input: #090e1a;
+      --border: #24324d;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --purple: #a855f7;
+      --danger: #f43f5e;
+      --success: #22c55e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand span { color: var(--accent); }
+
+    .ver-tag {
+      font-size: 10px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background-color: #1e293b;
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .status-badge.recording {
+      background-color: rgba(244, 63, 94, 0.2);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .preview-section {
+      background-color: #050811;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .canvas-wrapper {
+      width: 100%;
+      height: 27vh;
+      min-height: 155px;
+      max-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background: radial-gradient(circle, #11192d 0%, #050811 100%);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      display: block;
+      background-color: #000;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+    }
+
+    .player-controls {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .player-btns { display: flex; gap: 6px; }
+
+    .time-info {
+      font-family: monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      background-color: var(--bg-card);
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 11px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background-color: rgba(56, 189, 248, 0.06);
+    }
+
+    .tab-content-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 24px 14px;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-panel.active { display: flex; }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-main);
+      background-color: #1e293b;
+      text-align: center;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; pointer-events: none; }
+
+    .btn-primary { background-color: var(--accent); color: #090e1a; border-color: var(--accent); }
+    .btn-purple { background-color: var(--purple); color: #ffffff; border-color: var(--purple); }
+    .btn-success { background-color: var(--success); color: #052e16; border-color: var(--success); }
+    .btn-danger { background-color: var(--danger); color: #ffffff; border-color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 11px; }
+
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-row .btn { flex: 1; min-width: 70px; }
+
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    textarea:focus, input:focus, select:focus { border-color: var(--accent); }
+
+    textarea.code-area {
+      min-height: 170px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    textarea.prompt-area {
+      min-height: 145px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      resize: vertical;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+
+    .form-group label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .error-box {
+      display: none;
+      background-color: rgba(244, 63, 94, 0.15);
+      border: 1px solid var(--danger);
+      color: #fda4af;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: monospace;
+      word-break: break-word;
+    }
+
+    .info-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background-color: var(--bg-card);
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      line-height: 1.5;
+    }
+
+    .info-note code {
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .project-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .project-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .project-meta { overflow: hidden; flex: 1; }
+    .project-name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .project-date { font-size: 10px; color: var(--text-muted); }
+
+    .summary-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .summary-item span { display: block; color: var(--text-muted); font-size: 10.5px; }
+    .summary-item strong { color: var(--text-main); font-size: 12.5px; }
+
+    .progress-container {
+      width: 100%;
+      height: 13px;
+      background-color: var(--bg-input);
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-dark), var(--accent));
+      transition: width 0.1s linear;
+    }
+
+    .progress-text { text-align: center; font-size: 12px; font-weight: 700; color: var(--accent); }
+
+    .result-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background-color: rgba(34, 197, 94, 0.08);
+      border: 1px solid var(--success);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .result-box video {
+      width: 100%;
+      max-height: 170px;
+      border-radius: 8px;
+      background-color: #000;
+    }
+
+    a.download-link {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 10px;
+      border-radius: 8px;
+      background-color: var(--success);
+      color: #052e16;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .bulk-list { display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow-y: auto; }
+
+    .bulk-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 7px;
+    }
+
+    .bulk-status {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: #1e293b;
+      color: var(--text-muted);
+    }
+
+    .bulk-status.done { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+    .bulk-status.active { background: rgba(56, 189, 248, 0.2); color: var(--accent); }
+    .bulk-status.err { background: rgba(244, 63, 94, 0.2); color: var(--danger); }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #1e293b;
+      color: #ffffff;
+      border: 1px solid var(--accent);
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">🎬 MOTION <span>STUDIO</span> <span class="ver-tag">v2.1</span></div>
+    <div id="statusBadge" class="status-badge">Siap</div>
+  </header>
+
+  <section class="preview-section">
+    <div class="canvas-wrapper">
+      <canvas id="studioCanvas" width="720" height="406"></canvas>
+    </div>
+    <div class="player-controls">
+      <div class="player-btns">
+        <button id="btnPlayPause" class="btn btn-primary btn-sm">⏸ Pause</button>
+        <button id="btnRestart" class="btn btn-sm">↺ Ulang</button>
+      </div>
+      <div id="timeDisplay" class="time-info">0.0s / 6.0s</div>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="tabKode">Kode</button>
+    <button class="tab-btn" data-tab="tabPrompt">Prompt AI</button>
+    <button class="tab-btn" data-tab="tabSetting">Setting</button>
+    <button class="tab-btn" data-tab="tabRender">Render</button>
+  </nav>
+
+  <main class="tab-content-area">
+
+    <!-- TAB 1: KODE -->
+    <div id="tabKode" class="tab-panel active">
+      <div class="btn-row">
+        <button id="btnRun" class="btn btn-primary">▶ Jalankan</button>
+        <button id="btnPaste" class="btn">📋 Tempel</button>
+        <button id="btnSample" class="btn">✨ Contoh</button>
+        <button id="btnClear" class="btn">🗑 Hapus</button>
+      </div>
+
+      <div id="errorBox" class="error-box"></div>
+      <textarea id="codeInput" class="code-area" spellcheck="false" placeholder="Tempel kode animasi dari AI di sini..."></textarea>
+
+      <div class="card">
+        <div class="card-title">
+          <span>💾 Proyek Tersimpan (HP)</span>
+          <span style="font-size:10.5px; color:#22c55e;">Auto-Save Aktif</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input id="projectNameInput" type="text" placeholder="Nama proyek (mis: Promo Diskon)...">
+          <button id="btnSaveProject" class="btn btn-success" style="flex-shrink:0;">Simpan</button>
+        </div>
+        <div id="projectList" class="project-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PROMPT AI -->
+    <div id="tabPrompt" class="tab-panel">
+      <div class="card">
+        <div class="card-title">✨ Pembuat Prompt AI Siap Salin</div>
+
+        <div class="form-group">
+          <label for="pTheme">Tema Animasi</label>
+          <input id="pTheme" type="text" value="Background gelombang abstrak futuristik untuk bisnis teknologi">
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="pStyle">Gaya Visual</label>
+            <select id="pStyle">
+              <option value="Abstract Gradient & Glowing Waves">Abstract Waves</option>
+              <option value="Flat Vector Minimalist Motion Graphics">Flat Vector</option>
+              <option value="Neon Cyberpunk HUD & Grid">Neon Cyberpunk</option>
+              <option value="Clean Corporate Data & Geometric Shapes">Corporate Clean</option>
+              <option value="Kinetic Typography & Modern Banner">Tipografi / Teks</option>
+              <option value="Soft Bokeh Particles & Ambient Light">Partikel Bokeh</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="pColor">Palet Warna</label>
+            <select id="pColor">
+              <option value="Biru tua, Cyan neon, dan Ungu modern">Cyber Blue & Purple</option>
+              <option value="Hitam elegan dan Emas mewah (Gold luxury)">Dark & Gold</option>
+              <option value="Putih bersih, Biru korporat, dan Abu lembut">Clean Corporate</option>
+              <option value="Gradien Sunset Oranye, Merah muda, dan Ungu">Vibrant Sunset</option>
+              <option value="Hijau zamrud, Teal, dan Hitam gelap">Emerald Tech</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="pExtra">Catatan Tambahan (Opsional)</label>
+          <input id="pExtra" type="text" placeholder="Contoh: Tambahkan teks 'FLASH SALE' di tengah">
+        </div>
+
+        <div class="btn-row">
+          <button id="btnBuildPrompt" class="btn btn-purple">⚡ Buat Prompt</button>
+          <button id="btnCopyPrompt" class="btn btn-primary">📋 Salin Prompt</button>
+        </div>
+
+        <textarea id="promptOutput" class="prompt-area" readonly></textarea>
+      </div>
+    </div>
+
+    <!-- TAB 3: SETTING -->
+    <div id="tabSetting" class="tab-panel">
+      <div class="card">
+        <div class="card-title">📐 Dimensi & Durasi Video</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="optRatio">Rasio Video</label>
+            <select id="optRatio">
+              <option value="16:9" selected>16:9 (Landscape)</option>
+              <option value="9:16">9:16 (Vertical)</option>
+              <option value="1:1">1:1 (Persegi)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="optRes">Resolusi Render</label>
+            <select id="optRes">
+              <option value="720" selected>720p (Ringan)</option>
+              <option value="1080">1080p (Full HD)</option>
+              <option value="1440">2K (QHD)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="optDuration">Durasi (Detik)</label>
+            <input id="optDuration" type="number" min="2" max="60" value="6">
+          </div>
+
+          <div class="form-group">
+            <label for="optFps">Frame Rate (FPS)</label>
+            <select id="optFps">
+              <option value="30" selected>30 FPS</option>
+              <option value="60">60 FPS</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="toggle-row" for="optPreviewLite">
+          <div>
+            <div style="font-size:12.5px; font-weight:700;">⚡ Mode Preview Ringan (Anti-Lag)</div>
+            <div style="font-size:11px; color:var(--text-muted);">Preview dibatasi ringan agar HP lancar; hasil Render tetap resolusi penuh (1080p/2K).</div>
+          </div>
+          <input id="optPreviewLite" type="checkbox" checked>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-title">✨ Penyempurnaan Kualitas</div>
+
+        <div class="form-group">
+          <label for="optBitrate">Kualitas Bitrate</label>
+          <select id="optBitrate">
+            <option value="8000000">8 Mbps (Ringan)</option>
+            <option value="16000000" selected>16 Mbps (Rekomendasi)</option>
+            <option value="30000000">30 Mbps (Tinggi)</option>
+            <option value="45000000">45 Mbps (Ultra)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="optGrain">
+            <span>Film Grain (Anti-Banding)</span>
+            <strong id="grainLabel" style="color:var(--accent);">4%</strong>
+          </label>
+          <input id="optGrain" type="range" min="0" max="15" step="1" value="4">
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: RENDER -->
+    <div id="tabRender" class="tab-panel">
+      <div class="summary-card">
+        <div class="summary-item">
+          <span>Output Render</span>
+          <strong id="sumDim">1280 x 720 px</strong>
+        </div>
+        <div class="summary-item">
+          <span>Durasi & FPS</span>
+          <strong id="sumTime">6 detik • 30 FPS</strong>
+        </div>
+        <div class="summary-item">
+          <span>Format Browser</span>
+          <strong id="sumFormat">Mendeteksi...</strong>
+        </div>
+        <div class="summary-item">
+          <span>Bitrate & Grain</span>
+          <strong id="sumBitrate">16 Mbps • Grain 4%</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎥 Render Video Saat Ini</div>
+        <div class="btn-row">
+          <button id="btnStartRender" class="btn btn-success">⏺ Mulai Render</button>
+          <button id="btnCancelRender" class="btn btn-danger" style="display:none;">⏹ Batal</button>
+        </div>
+
+        <div class="progress-container">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+        <div id="progressText" class="progress-text">Siap merekam (0%)</div>
+
+        <div id="resultBox" class="result-box">
+          <strong id="resultTitle" style="color:#4ade80; font-size:12.5px;">✅ Render Selesai!</strong>
+          <video id="resultVideo" controls playsinline loop></video>
+          <a id="downloadBtn" class="download-link" href="#" download="motion-studio.mp4">⬇ Unduh Video ke HP</a>
+          <button id="btnShareVideo" class="btn btn-primary" style="display:none;">📤 Bagikan / Simpan via Aplikasi Lain</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="c
