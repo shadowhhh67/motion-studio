@@ -1,0 +1,16 @@
+{
+  "name": "Motion Studio",
+  "short_name": "MotionStudio",
+  "description": "Studio animasi HTML5 Canvas ke Video gratis di Android",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230b1120'/%3E%3Ccircle cx='96' cy='96' r='56' fill='none' stroke='%2338bdf8' stroke-width='14'/%3E%3Cpolygon points='82,66 132,96 82,126' fill='%2338bdf8'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
