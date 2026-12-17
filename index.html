@@ -3,221 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0b1120">
+  <meta name="theme-color" content="#090e1a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.json">
-  <title>Motion Studio v6.0</title>
-  <style>
-    :root {
-      --bg-main: #0b1120;
-      --bg-card: #131c31;
-      --bg-input: #090e1a;
-      --border: #24324d;
-      --accent: #38bdf8;
-      --accent-dark: #0284c7;
-      --purple: #a855f7;
-      --amber: #f59e0b;
-      --emerald: #10b981;
-      --danger: #f43f5e;
-      --success: #22c55e;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      background-color: var(--bg-main); color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
-    }
-
-    header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 14px; background-color: var(--bg-card); border-bottom: 1px solid var(--border); flex-shrink: 0;
-    }
-    .brand { font-size: 15px; font-weight: 800; letter-spacing: 0.4px; display: flex; align-items: center; gap: 6px; }
-    .brand span { color: var(--accent); }
-    .ver-tag { font-size: 10px; background: rgba(56, 189, 248, 0.2); color: #7dd3fc; padding: 2px 6px; border-radius: 5px; font-weight: 700; }
-    .status-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background-color: #1e293b; color: var(--accent); border: 1px solid var(--border); }
-    .status-badge.recording { background-color: rgba(244, 63, 94, 0.2); color: var(--danger); border-color: var(--danger); }
-
-    .preview-section {
-      background-color: #050811; padding: 9px 12px; display: flex; flex-direction: column;
-      align-items: center; gap: 7px; border-bottom: 1px solid var(--border); flex-shrink: 0;
-    }
-    .canvas-wrapper {
-      width: 100%; height: 24vh; min-height: 145px; max-height: 220px;
-      display: flex; align-items: center; justify-content: center; position: relative;
-      background: radial-gradient(circle, #11192d 0%, #050811 100%);
-      border-radius: 10px; border: 1px solid var(--border); overflow: hidden;
-    }
-    .mode-pill {
-      position: absolute; top: 7px; left: 7px; font-size: 10px; font-weight: 800; padding: 3px 8px;
-      border-radius: 6px; background: rgba(11, 17, 32, 0.85); border: 1px solid var(--border);
-      color: var(--accent); pointer-events: none; z-index: 2;
-    }
-    .mode-pill.svg { color: #fbbf24; border-color: rgba(245, 158, 11, 0.5); }
-    .mode-pill.asset { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.5); }
-    .drag-hint {
-      position: absolute; bottom: 6px; right: 7px; font-size: 9.5px; font-weight: 700; padding: 2px 7px;
-      border-radius: 5px; background: rgba(11, 17, 32, 0.8); color: #cbd5e1; pointer-events: none; display: none; z-index: 2;
-    }
-    canvas { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; background-color: #000; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6); }
-
-    .player-controls { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .player-btns { display: flex; gap: 6px; }
-    .time-info { font-family: monospace; font-size: 11px; color: var(--text-muted); background-color: var(--bg-card); padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border); }
-
-    .tabs { display: grid; grid-template-columns: repeat(5, 1fr); background-color: var(--bg-card); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-    .tab-btn { background: none; border: none; color: var(--text-muted); padding: 11px 2px; font-size: 11.5px; font-weight: 700; border-bottom: 3px solid transparent; cursor: pointer; }
-    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background-color: rgba(56, 189, 248, 0.06); }
-
-    .tab-content-area { flex: 1; overflow-y: auto; padding: 12px 14px 30px 14px; }
-    .tab-panel { display: none; flex-direction: column; gap: 12px; }
-    .tab-panel.active { display: flex; }
-
-    .mode-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background-color: var(--bg-input); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
-    .sub-switch-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background-color: var(--bg-input); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
-    .mode-btn { padding: 8px 4px; border-radius: 7px; border: none; background: transparent; color: var(--text-muted); font-size: 11.5px; font-weight: 800; cursor: pointer; }
-    .mode-btn.active-canvas { background-color: var(--accent); color: #090e1a; }
-    .mode-btn.active-svg { background-color: var(--amber); color: #1c1002; }
-    .mode-btn.active-asset { background-color: var(--emerald); color: #022c22; }
-    .mode-btn.active-meta { background-color: var(--purple); color: #ffffff; }
-
-    .sub-wrap { display: flex; flex-direction: column; gap: 12px; }
-    .card { background-color: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .card-title { font-size: 13px; font-weight: 800; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-
-    .btn {
-      padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; font-weight: 700;
-      cursor: pointer; color: var(--text-main); background-color: #1e293b; text-align: center; text-decoration: none; display: inline-block;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.45; pointer-events: none; }
-    .btn-primary { background-color: var(--accent); color: #090e1a; border-color: var(--accent); }
-    .btn-emerald { background-color: var(--emerald); color: #022c22; border-color: var(--emerald); }
-    .btn-amber { background-color: var(--amber); color: #1c1002; border-color: var(--amber); }
-    .btn-purple { background-color: var(--purple); color: #ffffff; border-color: var(--purple); }
-    .btn-success { background-color: var(--success); color: #052e16; border-color: var(--success); }
-    .btn-danger { background-color: var(--danger); color: #ffffff; border-color: var(--danger); }
-    .btn-sm { padding: 6px 9px; font-size: 11px; }
-    .btn-xs { padding: 4px 7px; font-size: 10.5px; }
-
-    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    .btn-row .btn { flex: 1; min-width: 66px; }
-
-    textarea, input[type="text"], input[type="number"], select {
-      width: 100%; background-color: var(--bg-input); color: var(--text-main);
-      border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 13px; outline: none;
-    }
-    textarea:focus, input:focus, select:focus { border-color: var(--accent); }
-    textarea.code-area { min-height: 155px; font-family: "Courier New", Courier, monospace; font-size: 12px; line-height: 1.5; resize: vertical; }
-    textarea.prompt-area { min-height: 140px; font-size: 12px; line-height: 1.45; color: #cbd5e1; resize: vertical; }
-    textarea.meta-area { min-height: 82px; font-size: 12.5px; line-height: 1.45; resize: vertical; }
-
-    .form-group { display: flex; flex-direction: column; gap: 5px; }
-    .form-group label { font-size: 11px; font-weight: 700; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
-    input[type="color"] { width: 42px; height: 34px; padding: 2px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg-input); cursor: pointer; flex-shrink: 0; }
-
-    .counter-ok { color: var(--success); font-weight: 800; }
-    .counter-warn { color: var(--danger); font-weight: 800; }
-
-    .bg-presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .swatch-btn { padding: 6px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-main); font-size: 11px; font-weight: 700; cursor: pointer; }
-    .swatch-btn.active { border-color: var(--emerald); color: #6ee7b7; background: rgba(16, 185, 129, 0.14); }
-
-    .layer-list { display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto; }
-    .layer-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; background-color: var(--bg-input); border: 1px solid var(--border); cursor: pointer; }
-    .layer-item.selected { border-color: var(--emerald); background-color: rgba(16, 185, 129, 0.12); }
-    .layer-thumb { width: 34px; height: 34px; border-radius: 6px; object-fit: contain; background: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 10px 10px; border: 1px solid var(--border); flex-shrink: 0; }
-    .layer-info { flex: 1; overflow: hidden; }
-    .layer-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .layer-sub { font-size: 10px; color: var(--text-muted); }
-    .layer-actions { display: flex; gap: 4px; flex-shrink: 0; }
-
-    .bg-remove-box { background-color: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 9px; }
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background-color: var(--bg-input); border: 1px solid var(--border); padding: 9px 10px; border-radius: 8px; }
-    .toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--emerald); flex-shrink: 0; }
-
-    .date-banner { background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(168, 85, 247, 0.16)); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 10px; padding: 11px 12px; display: flex; flex-direction: column; gap: 4px; }
-    .date-banner-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; color: var(--accent); }
-    .date-banner-sub { font-size: 11px; color: #cbd5e1; line-height: 1.45; }
-
-    .filter-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-    .pill-btn { white-space: nowrap; padding: 6px 11px; border-radius: 99px; border: 1px solid var(--border); background-color: var(--bg-card); color: var(--text-muted); font-size: 11px; font-weight: 700; cursor: pointer; }
-    .pill-btn.active { background-color: var(--accent); color: #090e1a; border-color: var(--accent); }
-
-    .trend-list { display: flex; flex-direction: column; gap: 10px; }
-    .trend-card { background-color: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 11px; display: flex; flex-direction: column; gap: 8px; }
-    .trend-card.marked { border-color: rgba(34, 197, 94, 0.55); background-color: rgba(34, 197, 94, 0.05); }
-    .trend-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .trend-title { font-size: 13px; font-weight: 800; color: var(--text-main); }
-    .trend-kw { font-family: monospace; font-size: 11.5px; color: var(--accent); background: var(--bg-input); padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border); }
-    .trend-tip { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
-    .badge-chip { font-size: 9.5px; font-weight: 800; padding: 3px 7px; border-radius: 99px; white-space: nowrap; flex-shrink: 0; }
-    .badge-ideal { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
-    .badge-now { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
-    .badge-later { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid var(--border); }
-    .badge-ever { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.4); }
-
-    .error-box { display: none; background-color: rgba(244, 63, 94, 0.15); border: 1px solid var(--danger); color: #fda4af; padding: 10px; border-radius: 8px; font-size: 12px; font-family: monospace; word-break: break-word; }
-    .info-note { font-size: 11.5px; color: var(--text-muted); background-color: var(--bg-card); padding: 10px; border-radius: 8px; border: 1px solid var(--border); line-height: 1.5; }
-    .info-note code { color: var(--accent); background: rgba(56, 189, 248, 0.12); padding: 1px 4px; border-radius: 4px; }
-
-    .project-list, .csv-list { display: flex; flex-direction: column; gap: 6px; max-height: 185px; overflow-y: auto; }
-    .project-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background-color: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
-    .project-meta { overflow: hidden; flex: 1; }
-    .project-name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
-    .project-date { font-size: 10px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mini-tag { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: rgba(56, 189, 248, 0.18); color: var(--accent); flex-shrink: 0; }
-    .mini-tag.svg { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
-
-    .summary-card { background-color: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .summary-item span { display: block; color: var(--text-muted); font-size: 10.5px; }
-    .summary-item strong { color: var(--text-main); font-size: 12.5px; }
-
-    .progress-container { width: 100%; height: 13px; background-color: var(--bg-input); border-radius: 99px; border: 1px solid var(--border); overflow: hidden; }
-    .progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent-dark), var(--accent)); transition: width 0.1s linear; }
-    .progress-text { text-align: center; font-size: 12px; font-weight: 700; color: var(--accent); }
-
-    .result-box { display: none; flex-direction: column; gap: 8px; background-color: rgba(34, 197, 94, 0.08); border: 1px solid var(--success); border-radius: 10px; padding: 12px; }
-    .result-box video { width: 100%; max-height: 170px; border-radius: 8px; background-color: #000; }
-    a.download-link { display: block; text-align: center; text-decoration: none; padding: 10px; border-radius: 8px; background-color: var(--success); color: #052e16; font-weight: 800; font-size: 13px; }
-
-    .bulk-list { display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow-y: auto; }
-    .bulk-item { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; background: var(--bg-input); border: 1px solid var(--border); padding: 7px 10px; border-radius: 7px; }
-    .bulk-status { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: #1e293b; color: var(--text-muted); }
-    .bulk-status.done { background: rgba(34, 197, 94, 0.2); color: var(--success); }
-    .bulk-status.active { background: rgba(56, 189, 248, 0.2); color: var(--accent); }
-    .bulk-status.err { background: rgba(244, 63, 94, 0.2); color: var(--danger); }
-
-    .check-item { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #cbd5e1; }
-    .check-item input { width: 17px; height: 17px; accent-color: var(--accent); flex-shrink: 0; }
-
-    .toast {
-      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-      background-color: #1e293b; color: #ffffff; border: 1px solid var(--accent);
-      padding: 9px 16px; border-radius: 99px; font-size: 12px; font-weight: 700;
-      z-index: 999; opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-    }
-    .toast.show { opacity: 1; }
-  </style>
+  <title>Motion Studio v7.0 — Microstock &amp; Trend Intelligence</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
   <header>
-    <div class="brand">🎬 MOTION <span>STUDIO</span> <span class="ver-tag">v6.0</span></div>
-    <div id="statusBadge" class="status-badge">Siap</div>
+    <div class="brand">🎬 MOTION <span>STUDIO</span> <span class="ver-tag">v7.0</span></div>
+    <div id="statusBadge" class="status-badge">Berjalan</div>
   </header>
 
   <section class="preview-section">
     <div class="canvas-wrapper">
-      <div id="modePill" class="mode-pill">CANVAS JS</div>
+      <div id="modePill" class="mode-pill">CANVAS 2D</div>
+      <div id="stylePill" class="style-pill">Abstract Waves</div>
       <div id="dragHint" class="drag-hint">✋ Geser objek di kanvas</div>
       <canvas id="studioCanvas" width="640" height="360"></canvas>
     </div>
@@ -225,8 +28,9 @@
       <div class="player-btns">
         <button id="btnPlayPause" class="btn btn-primary btn-sm">⏸ Pause</button>
         <button id="btnRestart" class="btn btn-sm">↺ Ulang</button>
+        <button id="btnRandomSeedQuick" class="btn btn-sm" title="Acak Variasi Seed">🎲 Seed</button>
       </div>
-      <div id="timeDisplay" class="time-info">0.0s / 6.0s</div>
+      <div id="timeDisplay" class="time-info">0.0s / 10.0s</div>
     </div>
   </section>
 
@@ -240,44 +44,139 @@
 
   <main class="tab-content-area">
 
-    <!-- TAB 1: STUDIO -->
+    <!-- ==================== TAB 1: STUDIO ==================== -->
     <div id="tabStudio" class="tab-panel active">
-      <div class="mode-switch">
-        <button id="btnModeCanvas" class="mode-btn active-canvas">🎨 Canvas</button>
-        <button id="btnModeSvg" class="mode-btn">📐 SVG</button>
+      <div class="engine-grid">
+        <button id="btnModeCanvas" class="mode-btn active-canvas">🎨 Canvas 2D</button>
+        <button id="btnModeSvg" class="mode-btn">📐 SVG Motion</button>
+        <button id="btnModeCss" class="mode-btn">🔤 CSS Motion</button>
+        <button id="btnModeWebgl" class="mode-btn">🧊 WebGL 3D</button>
+        <button id="btnModeHybrid" class="mode-btn">⚡ Hybrid</button>
         <button id="btnModeAsset" class="mode-btn">🖼️ Aset PNG</button>
       </div>
 
-      <div id="codeEditorWrap" class="sub-wrap">
-        <div class="btn-row">
-          <button id="btnRun" class="btn btn-primary">▶ Jalankan</button>
-          <button id="btnPaste" class="btn">📋 Tempel</button>
-          <button id="btnSample" class="btn">✨ Contoh</button>
-          <button id="btnClear" class="btn">🗑 Hapus</button>
+      <!-- KONTROL VISUAL BERSAMA (KATEGORI, 14 STYLE, 14 PALET) -->
+      <div id="creativeControlsWrap" class="card">
+        <div class="card-title">
+          <span>🎨 Visual Style &amp; Color Palette</span>
+          <span style="font-size:10px; color:var(--accent);">Auto-Apply Live</span>
         </div>
-        <div id="errorBox" class="error-box"></div>
-        <textarea id="codeInput" class="code-area" spellcheck="false" placeholder="Tempel kode animasi di sini..."></textarea>
-        <div id="modeHint" class="info-note"><strong>Mode Canvas JS:</strong> Variabel <code>ctx, w, h, t, progress</code>.</div>
 
-        <div class="card">
-          <div class="card-title"><span>💾 Proyek Tersimpan (HP)</span><span style="font-size:10.5px; color:#22c55e;">Auto-Save</span></div>
-          <div style="display:flex; gap:6px;">
-            <input id="projectNameInput" type="text" placeholder="Nama proyek (mis: Natal Vector)...">
-            <button id="btnSaveProject" class="btn btn-success" style="flex-shrink:0;">Simpan</button>
+        <div class="form-group">
+          <label for="optCategory">Kategori Microstock (15 Kategori)</label>
+          <select id="optCategory"></select>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="optStyle">Gaya Visual (14 Style)</label>
+            <select id="optStyle"></select>
           </div>
-          <div class="btn-row">
-            <button id="btnBackupJson" class="btn btn-sm">⬇ Backup JSON</button>
-            <button id="btnRestoreJson" class="btn btn-sm btn-purple">⬆ Restore JSON</button>
-            <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none;">
+          <div class="form-group">
+            <label for="optPalette">Palet Warna (14 Palet)</label>
+            <select id="optPalette"></select>
           </div>
-          <div id="projectList" class="project-list"></div>
+        </div>
+
+        <div>
+          <div id="paletteStrip" class="palette-strip"></div>
+          <div class="palette-labels">
+            <span>BG</span><span>Primary</span><span>Secondary</span><span>Accent</span><span>Support</span>
+          </div>
+        </div>
+
+        <div id="styleTraitsHint" style="font-size:10.5px; color:var(--text-muted); line-height:1.4;"></div>
+      </div>
+
+      <!-- PANEL HYBRID ENGINE -->
+      <div id="hybridControlsWrap" class="card" style="display:none;">
+        <div class="card-title">⚡ Kombinasi Hybrid Engine</div>
+        <div class="form-group">
+          <label for="hybridCombo">Pilih Susunan Lapisan Teknologi</label>
+          <select id="hybridCombo"></select>
         </div>
       </div>
 
-      <!-- ASSET BUILDER + HAPUS BACKGROUND -->
+      <!-- PANEL WEBGL / THREE.JS 3D -->
+      <div id="webglControlsWrap" class="card" style="display:none;">
+        <div class="card-title">
+          <span>🧊 WebGL / Three.js 3D</span>
+          <span id="webglEngineStatus" style="font-size:10px; color:#c084fc;">Mendeteksi...</span>
+        </div>
+        <div class="form-group">
+          <label for="webglPreset">Objek 3D &amp; Lingkungan</label>
+          <select id="webglPreset">
+            <option value="abstract_torus">Abstract Torus Knot Metalik</option>
+            <option value="liquid_sphere">Liquid 3D Morphing Sphere</option>
+            <option value="metallic_icosa">Icosahedron Kristal &amp; Ring</option>
+            <option value="cyber_cubes">Futuristic Cyber Cubes Array</option>
+            <option value="cinematic_ring">Cinematic Planet &amp; Orbit Ring</option>
+          </select>
+        </div>
+        <label class="toggle-row" for="webglWireframe">
+          <span style="font-size:11.5px; font-weight:700;">Mode Wireframe Futuristik</span>
+          <input id="webglWireframe" type="checkbox">
+        </label>
+      </div>
+
+      <!-- PANEL CSS MOTION GRAPHICS -->
+      <div id="cssControlsWrap" class="card" style="display:none;">
+        <div class="card-title">🔤 CSS Motion Graphics &amp; Tipografi</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="cssPreset">Template Gerak</label>
+            <select id="cssPreset">
+              <option value="kinetic">Kinetic Typography Banner</option>
+              <option value="lower_third">Broadcast Lower Third</option>
+              <option value="ui_card">Animated UI Metric Card</option>
+              <option value="editorial">Editorial Split Headline</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cssBadge">Label Badge</label>
+            <input id="cssBadge" type="text" value="TRENDING 2026">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="cssTitle">Teks Judul Utama</label>
+          <input id="cssTitle" type="text" value="AI INFRASTRUCTURE">
+        </div>
+        <div class="form-group">
+          <label for="cssSubtitle">Subjudul / Keterangan</label>
+          <input id="cssSubtitle" type="text" value="Next-Gen Digital Motion Loop">
+        </div>
+      </div>
+
+      <!-- PANEL KODE KUSTOM (CANVAS & SVG) -->
+      <div id="codeControlsWrap" class="card">
+        <label class="toggle-row" for="chkUseCustomCode" style="margin:0;">
+          <div>
+            <div style="font-size:12px; font-weight:800; color:var(--accent);">💻 Mode Kode Kustom (Tempel Kode AI)</div>
+            <div style="font-size:10.5px; color:var(--text-muted);">Nonaktifkan untuk memakai generator otomatis Style &amp; Palet di atas</div>
+          </div>
+          <input id="chkUseCustomCode" type="checkbox">
+        </label>
+
+        <div id="customCodeAreaWrap" class="sub-wrap" style="display:none;">
+          <div class="btn-row">
+            <button id="btnRun" class="btn btn-primary">▶ Jalankan</button>
+            <button id="btnPaste" class="btn">📋 Tempel</button>
+            <button id="btnSample" class="btn">✨ Contoh</button>
+            <button id="btnClear" class="btn">🗑 Hapus</button>
+          </div>
+          <div id="errorBox" class="error-box"></div>
+          <textarea id="codeInput" class="code-area" spellcheck="false" placeholder="Tempel kode animasi di sini..."></textarea>
+          <div id="modeHint" class="info-note"></div>
+        </div>
+      </div>
+
+      <!-- PANEL ASSET MOTION BUILDER (PNG + HAPUS BACKGROUND) -->
       <div id="assetBuilderWrap" class="sub-wrap" style="display:none;">
         <div class="card">
-          <div class="card-title"><span>🖼️ Asset Motion Builder</span><span style="font-size:10px; color:#6ee7b7;">+ Hapus Background</span></div>
+          <div class="card-title">
+            <span>🖼️ Asset Motion Builder</span>
+            <span style="font-size:10px; color:#6ee7b7;">+ Hapus Background</span>
+          </div>
           <div class="btn-row">
             <label for="assetFileInput" class="btn btn-emerald" style="cursor:pointer;">➕ Upload PNG / JPG</label>
             <button id="btnDemoAsset" class="btn">✨ Contoh Stiker</button>
@@ -307,24 +206,21 @@
             <label class="toggle-row" for="inpBgRemove" style="margin:0;">
               <div>
                 <div style="font-size:12px; font-weight:800; color:#6ee7b7;">✂️ Hapus Warna Background</div>
-                <div style="font-size:10.5px; color:var(--text-muted);">Jadikan latar polos menjadi transparan otomatis</div>
+                <div style="font-size:10px; color:var(--text-muted);">Hapus latar putih/hijau/polos jadi transparan</div>
               </div>
               <input id="inpBgRemove" type="checkbox">
             </label>
             <div id="bgRemoveControls" style="display:none; flex-direction:column; gap:8px;">
               <div class="grid-2">
                 <div class="form-group">
-                  <label for="inpBgMode">Metode Hapus</label>
-                  <select id="inpBgMode">
-                    <option value="edge">Dari Tepi (Aman Isi Objek)</option>
-                    <option value="global">Global (Chroma Key)</option>
-                  </select>
+                  <label for="inpBgMode">Metode</label>
+                  <select id="inpBgMode"><option value="edge">Dari Tepi (Aman)</option><option value="global">Global (Chroma)</option></select>
                 </div>
                 <div class="form-group">
                   <label>Warna Target</label>
                   <div style="display:flex; gap:5px; align-items:center;">
                     <input id="inpBgKeyColor" type="color" value="#ffffff">
-                    <button id="btnAutoPickCorner" class="btn btn-xs" style="flex:1;">🪄 Auto Sudut</button>
+                    <button id="btnAutoPickCorner" class="btn btn-xs" style="flex:1;">🪄 Sudut</button>
                   </div>
                 </div>
               </div>
@@ -346,102 +242,124 @@
             <div class="form-group"><label><span>Posisi Y</span><strong id="valPosY">50%</strong></label><input id="inpPosY" type="range" min="0" max="100" value="50"></div>
           </div>
           <div class="grid-2">
-            <div class="form-group"><label><span>Ukuran</span><strong id="valScale">55%</strong></label><input id="inpScale" type="range" min="10" max="180" value="55"></div>
+            <div class="form-group"><label><span>Ukuran</span><strong id="valScale">58%</strong></label><input id="inpScale" type="range" min="10" max="180" value="58"></div>
             <div class="form-group"><label><span>Rotasi</span><strong id="valRot">0°</strong></label><input id="inpRot" type="range" min="-180" max="180" value="0"></div>
           </div>
           <div class="form-group"><label><span>Opasitas</span><strong id="valOpacity">100%</strong></label><input id="inpOpacity" type="range" min="10" max="100" value="100"></div>
-
           <div class="grid-2">
-            <div class="form-group">
-              <label for="inpAnimIn">Animasi IN</label>
-              <select id="inpAnimIn"><option value="none">Tidak Ada</option><option value="fade">Fade In</option><option value="zoom">Zoom In</option><option value="pop">Pop Bounce</option><option value="slideUp">Dari Bawah</option><option value="slideDown">Dari Atas</option><option value="slideLeft">Dari Kiri</option><option value="slideRight">Dari Kanan</option></select>
-            </div>
+            <div class="form-group"><label for="inpAnimIn">Masuk (IN)</label><select id="inpAnimIn"><option value="none">Tidak Ada</option><option value="fade">Fade In</option><option value="zoom">Zoom In</option><option value="pop">Pop Bounce</option><option value="slideUp">Dari Bawah</option><option value="slideDown">Dari Atas</option><option value="slideLeft">Dari Kiri</option><option value="slideRight">Dari Kanan</option></select></div>
             <div class="form-group"><label><span>Durasi IN</span><strong id="valInDur">0.8s</strong></label><input id="inpInDur" type="range" min="0.3" max="2.5" step="0.1" value="0.8"></div>
           </div>
           <div class="grid-2">
-            <div class="form-group">
-              <label for="inpAnimMain">Animasi MAIN</label>
-              <select id="inpAnimMain"><option value="none">Diam</option><option value="float">Melayang</option><option value="pulse">Detak Jantung</option><option value="swing">Goyang Pelan</option><option value="sway">Ayun Kanan-Kiri</option><option value="bounce">Memantul</option><option value="spin">Putar 360°</option></select>
-            </div>
+            <div class="form-group"><label for="inpAnimMain">Utama (MAIN)</label><select id="inpAnimMain"><option value="none">Diam</option><option value="float">Melayang</option><option value="pulse">Detak Jantung</option><option value="swing">Goyang Pelan</option><option value="sway">Ayun Kanan-Kiri</option><option value="bounce">Memantul</option><option value="spin">Putar 360°</option></select></div>
             <div class="form-group"><label><span>Kecepatan</span><strong id="valMainSpeed">1x</strong></label><input id="inpMainSpeed" type="range" min="1" max="4" step="1" value="1"></div>
           </div>
-          <div class="form-group"><label><span>Kekuatan MAIN</span><strong id="valMainAmp">50%</strong></label><input id="inpMainAmp" type="range" min="15" max="100" step="5" value="50"></div>
+          <div class="form-group"><label><span>Kekuatan Gerak</span><strong id="valMainAmp">50%</strong></label><input id="inpMainAmp" type="range" min="15" max="100" step="5" value="50"></div>
           <div class="grid-2">
-            <div class="form-group">
-              <label for="inpAnimOut">Animasi OUT</label>
-              <select id="inpAnimOut"><option value="none">Tidak Ada</option><option value="fade">Fade Out</option><option value="zoom">Zoom Out</option><option value="slideUp">Ke Atas</option><option value="slideDown">Ke Bawah</option><option value="slideLeft">Ke Kiri</option><option value="slideRight">Ke Kanan</option></select>
-            </div>
-            <div class="form-group"><label><span>Durasi OUT</span><strong id="valOutDur">0.8s</strong></label><input id="inpOutDur" type="range" min="0.3" max="2.5" step="0.1" value="0.8"></div>
+            <div class="form-group"><label for="inpAnimOut">Keluar (OUT)</label><select id="inpAnimOut"><option value="none">Tidak Ada</option><option value="fade">Fade Out</option><option value="zoom">Zoom Out</option><option value="slideUp">Ke Atas</option><option value="slideDown">Ke Bawah</option><option value="slideLeft">Ke Kiri</option><option value="slideRight">Ke Kanan</option></select></div>
+            <div class="form-group"><label><span>Durasi OUT</span><strong id="valOutDur">0.7s</strong></label><input id="inpOutDur" type="range" min="0.3" max="2.5" step="0.1" value="0.7"></div>
           </div>
         </div>
       </div>
+
+      <!-- PROYEK TERSIMPAN & BACKUP JSON -->
+      <div class="card">
+        <div class="card-title"><span>💾 Proyek Tersimpan</span><span style="font-size:10px; color:#22c55e;">Auto-Save</span></div>
+        <div style="display:flex; gap:6px;">
+          <input id="projectNameInput" type="text" placeholder="Nama proyek...">
+          <button id="btnSaveProject" class="btn btn-success" style="flex-shrink:0;">Simpan</button>
+        </div>
+        <div class="btn-row">
+          <button id="btnBackupJson" class="btn btn-sm">⬇ Backup JSON</button>
+          <button id="btnRestoreJson" class="btn btn-sm btn-purple">⬆ Restore JSON</button>
+          <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none;">
+        </div>
+        <div id="projectList" class="project-list"></div>
+      </div>
     </div>
 
-    <!-- TAB 2: RISET MUSIMAN -->
+    <!-- ==================== TAB 2: REAL-TIME TREND INTELLIGENCE ==================== -->
     <div id="tabRiset" class="tab-panel">
       <div class="date-banner">
-        <div class="date-banner-top"><span id="todayDateLabel">📅 Memuat...</span><span id="markedCountLabel" style="color:#6ee7b7;">0 Ditandai</span></div>
-        <div class="date-banner-sub"><strong>Strategi Akun Baru:</strong> Fokus buat aset untuk momen <strong>1–3 bulan ke depan</strong> agar lolos review tepat waktu. Cek <strong>🔍 Stock</strong> &amp; incar kompetisi &lt; 10.000 hasil.</div>
+        <div class="date-banner-top">
+          <span id="todayDateLabel">📅 Memuat...</span>
+          <span id="dataStatusPill" class="data-status-pill st-delayed">● Memeriksa...</span>
+        </div>
+        <div id="lastCheckedLabel" class="date-banner-sub">Menghubungkan ke API publik resmi...</div>
+        <div id="sourceStatusGrid" class="source-status-grid"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:10.5px; color:#6ee7b7; margin-top:2px;">
+          <span id="markedCountLabel">0 Ditandai</span>
+          <span style="color:var(--text-muted);">Skor 0–100 = estimasi internal</span>
+        </div>
       </div>
-      <input id="trendSearchInput" type="text" placeholder="🔍 Cari tema, bulan, atau keyword...">
+
+      <div class="grid-2">
+        <select id="optTrendPeriod">
+          <option value="live">⚡ Live / Latest</option>
+          <option value="24h">🕒 24 Jam Terakhir</option>
+          <option value="7d" selected>📅 7 Hari Terakhir</option>
+          <option value="30d">🗓️ 30 Hari Terakhir</option>
+          <option value="90d">📊 90 Hari Terakhir</option>
+        </select>
+        <button id="btnRefreshResearch" class="btn btn-primary">🔄 Refresh Research</button>
+      </div>
+
+      <input id="trendSearchInput" type="text" placeholder="🔍 Cari topik AI, ekonomi, logistik, sains, atau hari besar...">
+
       <div class="filter-pills">
-        <button class="pill-btn active" data-filter="ideal">🎯 Ideal 1–3 Bln</button>
-        <button class="pill-btn" data-filter="now">🔥 Bulan Ini</button>
+        <button class="pill-btn active" data-filter="emerging">🌱 Emerging</button>
+        <button class="pill-btn" data-filter="rising">📈 Rising</button>
+        <button class="pill-btn" data-filter="viral">🔥 Viral Now</button>
         <button class="pill-btn" data-filter="evergreen">♻️ Evergreen</button>
-        <button class="pill-btn" data-filter="all">📅 Semua</button>
+        <button class="pill-btn" data-filter="seasonal">📅 Seasonal</button>
+        <button class="pill-btn" data-filter="saved">💾 Ide Tersimpan</button>
         <button class="pill-btn" data-filter="marked">✅ Ditandai</button>
+        <button class="pill-btn" data-filter="all">🌐 Semua</button>
       </div>
+
       <div id="trendList" class="trend-list"></div>
+
+      <!-- TAMBAH KEYWORD PRIBADI & VERIFIKASI SUMBER RESMI -->
       <div class="card">
         <div class="card-title">➕ Tambah Keyword Riset Pribadi</div>
         <div class="grid-2">
-          <input id="customTitleInp" type="text" placeholder="Judul (mis: Labor Day US)">
-          <input id="customKwInp" type="text" placeholder="Keyword Inggris (mis: labor day motion)">
+          <input id="customTitleInp" type="text" placeholder="Judul topik...">
+          <input id="customKwInp" type="text" placeholder="Keyword Inggris...">
+        </div>
+        <div class="grid-2">
+          <select id="customCatInp"></select>
+          <button id="btnAddCustomTrend" class="btn btn-primary btn-sm">Simpan Keyword</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌐 Verifikasi Cepat Sumber Tren Resmi</div>
+        <div style="font-size:10.5px; color:var(--text-muted); line-height:1.4;">
+          Platform tanpa API publik gratis tidak di-scrape ilegal; gunakan tautan resmi di bawah untuk verifikasi permintaan pasar secara langsung:
         </div>
         <div class="btn-row">
-          <button id="btnAddCustomTrend" class="btn btn-primary btn-sm">Simpan ke Riset</button>
-          <a class="btn btn-sm" href="https://www.timeanddate.com/holidays/" target="_blank" rel="noopener">🌐 Cek Timeanddate</a>
+          <a class="btn btn-xs" href="https://trends.google.com/trending" target="_blank" rel="noopener">Google Trends</a>
+          <a class="btn btn-xs" href="https://stock.adobe.com/search/video" target="_blank" rel="noopener">Adobe Stock</a>
+          <a class="btn btn-xs" href="https://www.pond5.com/stock-footage" target="_blank" rel="noopener">Pond5</a>
+          <a class="btn btn-xs" href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/pc/en" target="_blank" rel="noopener">TikTok Creative</a>
+          <a class="btn btn-xs" href="https://trends.pinterest.com/" target="_blank" rel="noopener">Pinterest Trends</a>
+          <a class="btn btn-xs" href="https://explodingtopics.com/" target="_blank" rel="noopener">Exploding Topics</a>
         </div>
       </div>
     </div>
 
-    <!-- TAB 3: PROMPT AI -->
+    <!-- ==================== TAB 3: PROMPT AI ==================== -->
     <div id="tabPrompt" class="tab-panel">
       <div class="card">
-        <div class="card-title">✨ Pembuat Prompt AI Siap Salin</div>
-        <div class="form-group">
-          <label for="pTargetMode">Jenis Mesin Animasi</label>
-          <select id="pTargetMode">
-            <option value="canvas">🎨 Canvas JS (Partikel, Neon, Gelombang)</option>
-            <option value="svg">📐 SVG Motion (Flat Vector Tajam, Ilustrasi, Ikon)</option>
-          </select>
-        </div>
-        <div class="form-group"><label for="pTheme">Tema Animasi</label><input id="pTheme" type="text" value="Pemandangan pegunungan flat vector dengan kereta api melintas di jembatan"></div>
+        <div class="card-title">✨ Prompt AI Generator (Multi-Engine)</div>
+        <div class="form-group"><label for="pEngine">Animation Engine</label><select id="pEngine"></select></div>
+        <div class="form-group"><label for="pCategory">Kategori Microstock</label><select id="pCategory"></select></div>
         <div class="grid-2">
-          <div class="form-group">
-            <label for="pStyle">Gaya Visual</label>
-            <select id="pStyle">
-              <option value="Flat Vector Minimalist Motion Graphics">Flat Vector</option>
-              <option value="Abstract Gradient & Glowing Waves">Abstract Waves</option>
-              <option value="Isometric Modern Vector Illustration">Isometric Vector</option>
-              <option value="Neon Cyberpunk HUD & Grid">Neon Cyberpunk</option>
-              <option value="Clean Corporate Data & Infographics">Corporate Data</option>
-              <option value="Soft Bokeh Particles & Ambient Light">Partikel Bokeh</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="pColor">Palet Warna</label>
-            <select id="pColor">
-              <option value="Biru langit cerah, Hijau alam, Kuning matahari, dan Putih bersih">Flat Nature Cerah</option>
-              <option value="Biru tua, Cyan neon, dan Ungu modern">Cyber Blue & Purple</option>
-              <option value="Hitam elegan dan Emas mewah (Gold luxury)">Dark & Gold</option>
-              <option value="Merah meriah, Emas mewah, Hijau pinus, dan Putih salju">Festive Red & Gold</option>
-              <option value="Putih bersih, Biru korporat, dan Abu lembut">Clean Corporate</option>
-              <option value="Gradien Sunset Oranye, Merah muda, dan Ungu">Vibrant Sunset</option>
-            </select>
-          </div>
+          <div class="form-group"><label for="pStyle">Gaya Visual</label><select id="pStyle"></select></div>
+          <div class="form-group"><label for="pPalette">Palet Warna</label><select id="pPalette"></select></div>
         </div>
-        <div class="form-group"><label for="pExtra">Catatan Tambahan (Opsional)</label><input id="pExtra" type="text" placeholder="Contoh: Tambahkan salju turun halus"></div>
+        <div class="form-group"><label for="pTheme">Tema &amp; Konsep Animasi</label><input id="pTheme" type="text" value="Animated AI Data Center with glowing server network nodes"></div>
+        <div class="form-group"><label for="pExtra">Catatan Khusus (Opsional)</label><input id="pExtra" type="text" placeholder="Contoh: Ruang kosong di tengah untuk teks pembeli"></div>
         <div class="btn-row">
           <button id="btnBuildPrompt" class="btn btn-purple">⚡ Buat Prompt</button>
           <button id="btnCopyPrompt" class="btn btn-primary">📋 Salin Prompt</button>
@@ -450,68 +368,147 @@
       </div>
     </div>
 
-    <!-- TAB 4: SETTING -->
+    <!-- ==================== TAB 4: SETTING ==================== -->
     <div id="tabSetting" class="tab-panel">
+      <div id="deviceWarningBox" class="warn-box" style="display:none;"></div>
+
       <div class="card">
-        <div class="card-title">📐 Dimensi & Durasi Video</div>
-        <div class="grid-2">
-          <div class="form-group"><label for="optRatio">Rasio Video</label><select id="optRatio"><option value="16:9" selected>16:9 (Landscape)</option><option value="9:16">9:16 (Vertical)</option><option value="1:1">1:1 (Persegi)</option></select></div>
-          <div class="form-group"><label for="optRes">Resolusi Render</label><select id="optRes"><option value="720" selected>720p (Ringan)</option><option value="1080">1080p (Full HD)</option><option value="1440">2K (QHD)</option></select></div>
+        <div class="card-title">📐 Resolusi, FPS &amp; Durasi</div>
+        <div class="form-group">
+          <label for="optResPreset">Preset Resolusi Output</label>
+          <select id="optResPreset"></select>
         </div>
         <div class="grid-2">
-          <div class="form-group"><label for="optDuration">Durasi (Detik)</label><input id="optDuration" type="number" min="2" max="60" value="6"></div>
-          <div class="form-group"><label for="optFps">Frame Rate (FPS)</label><select id="optFps"><option value="30" selected>30 FPS</option><option value="60">60 FPS</option></select></div>
+          <div class="form-group">
+            <label for="optDuration">Durasi (5–60 Detik)</label>
+            <input id="optDuration" type="number" min="5" max="60" value="10">
+          </div>
+          <div class="form-group">
+            <label for="optFps">Frame Rate (FPS)</label>
+            <select id="optFps">
+              <option value="24">24 FPS (Cinematic)</option>
+              <option value="25">25 FPS (PAL Broadcast)</option>
+              <option value="30" selected>30 FPS (Standar Stock)</option>
+              <option value="50">50 FPS (PAL Smooth)</option>
+              <option value="60">60 FPS (Ultra Halus)</option>
+            </select>
+          </div>
         </div>
-        <label class="toggle-row" for="optPreviewLite">
-          <div><div style="font-size:12.5px; font-weight:700;">⚡ Mode Preview Ringan (Anti-Lag)</div><div style="font-size:11px; color:var(--text-muted);">Preview ringan di HP; hasil Render tetap resolusi penuh.</div></div>
-          <input id="optPreviewLite" type="checkbox" checked>
-        </label>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="optPreviewQual">Preview Quality</label>
+            <select id="optPreviewQual">
+              <option value="low">Ringan (480px — Hemat Baterai)</option>
+              <option value="medium" selected>Sedang (640px — Rekomendasi)</option>
+              <option value="high">Tinggi (960px)</option>
+              <option value="full">Penuh (Sesuai Output)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label><span>Animation Speed</span><strong id="valSpeed">1x</strong></label>
+            <input id="optSpeed" type="range" min="0.5" max="3" step="0.5" value="1">
+          </div>
+        </div>
       </div>
+
       <div class="card">
-        <div class="card-title">✨ Penyempurnaan Kualitas</div>
-        <div class="form-group"><label for="optBitrate">Kualitas Bitrate</label><select id="optBitrate"><option value="8000000">8 Mbps (Ringan)</option><option value="16000000" selected>16 Mbps (Rekomendasi)</option><option value="30000000">30 Mbps (Tinggi)</option><option value="45000000">45 Mbps (Ultra)</option></select></div>
-        <div class="form-group"><label for="optGrain"><span>Film Grain (Anti-Banding)</span><strong id="grainLabel" style="color:var(--accent);">4%</strong></label><input id="optGrain" type="range" min="0" max="15" step="1" value="4"></div>
+        <div class="card-title">🎲 Seed, Loop, Background &amp; Kualitas</div>
+        <div style="display:flex; gap:6px; align-items:flex-end;">
+          <div class="form-group" style="flex:1;">
+            <label for="optSeed">Random Seed (Deterministik)</label>
+            <input id="optSeed" type="number" value="1337">
+          </div>
+          <button id="btnRollSeed" class="btn btn-primary" style="height:37px;">🎲 Acak</button>
+        </div>
+
+        <label class="toggle-row" for="optSeamless">
+          <span style="font-size:12px; font-weight:700;">🔁 Seamless Loop (Sambung Sempurna)</span>
+          <input id="optSeamless" type="checkbox" checked>
+        </label>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="optBgMode">Background Control</label>
+            <select id="optBgMode">
+              <option value="palette" selected>Otomatis Sesuai Palet</option>
+              <option value="solid">Warna Solid Bebas</option>
+              <option value="greenscreen">Green Screen (#00FF00)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="optBgColor">Warna Solid</label>
+            <input id="optBgColor" type="color" value="#070b1a" style="width:100%;">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="optBitrate">Bitrate Video</label>
+          <select id="optBitrate">
+            <option value="8000000">8 Mbps (Ringan)</option>
+            <option value="16000000" selected>16 Mbps (Rekomendasi 1080p)</option>
+            <option value="30000000">30 Mbps (Tinggi)</option>
+            <option value="45000000">45 Mbps (Ultra / 4K)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label><span>Film Grain (Anti-Banding)</span><strong id="grainLabel" style="color:var(--accent);">4%</strong></label>
+          <input id="optGrain" type="range" min="0" max="15" step="1" value="4">
+        </div>
       </div>
     </div>
 
-    <!-- TAB 5: RENDER + SUB-MENU DESKRIPSI & CSV MICROSTOCK -->
+    <!-- ==================== TAB 5: RENDER, DESKRIPSI & CSV ==================== -->
     <div id="tabRender" class="tab-panel">
-      <div class="sub-switch-2">
-        <button id="btnSubRender" class="mode-btn active-canvas">🎥 Render Video</button>
-        <button id="btnSubMeta" class="mode-btn">📝 Deskripsi & CSV</button>
+      <div class="sub-tabs">
+        <button id="btnSubRender" class="sub-tab-btn active-render">🎥 Render Video</button>
+        <button id="btnSubMeta" class="sub-tab-btn">📝 Deskripsi &amp; CSV</button>
       </div>
 
-      <!-- SUB-PANEL 5A: RENDER & BULK -->
-      <div id="renderSubWrap" class="sub-wrap">
+      <!-- SUB-PANEL 1: RENDER VIDEO (SEMUA FITUR v7.0 TETAP UTUH) -->
+      <div id="subRenderPanel" class="sub-wrap">
+        <div id="renderWarningBox" class="warn-box" style="display:none;"></div>
+
         <div class="summary-card">
-          <div class="summary-item"><span>Mode & Output</span><strong id="sumDim">CANVAS • 1280x720</strong></div>
-          <div class="summary-item"><span>Durasi & FPS</span><strong id="sumTime">6 detik • 30 FPS</strong></div>
-          <div class="summary-item"><span>Format Browser</span><strong id="sumFormat">Mendeteksi...</strong></div>
-          <div class="summary-item"><span>Bitrate & Grain</span><strong id="sumBitrate">16 Mbps • Grain 4%</strong></div>
+          <div class="summary-item"><span>Engine &amp; Output</span><strong id="sumDim">CANVAS • 1920×1080</strong></div>
+          <div class="summary-item"><span>Durasi, FPS &amp; Speed</span><strong id="sumTime">10s • 30 FPS • 1x</strong></div>
+          <div class="summary-item"><span>Format Perangkat</span><strong id="sumFormat">Mendeteksi...</strong></div>
+          <div class="summary-item"><span>Bitrate &amp; Seed</span><strong id="sumBitrate">16 Mbps • #1337</strong></div>
         </div>
 
         <div class="card">
           <div class="card-title">🎥 Render Video Saat Ini</div>
           <div class="btn-row">
-            <button id="btnStartRender" class="btn btn-success">⏺ Mulai Render</button>
+            <button id="btnStartRender" class="btn btn-success">⏺ Mulai Render Video</button>
             <button id="btnCancelRender" class="btn btn-danger" style="display:none;">⏹ Batal</button>
           </div>
           <div class="progress-container"><div id="progressBar" class="progress-bar"></div></div>
           <div id="progressText" class="progress-text">Siap merekam (0%)</div>
           <div id="resultBox" class="result-box">
-            <strong id="resultTitle" style="color:#4ade80; font-size:12.5px;">✅ Render Selesai!</strong>
+            <strong id="resultTitle" style="color:#4ade80; font-size:12px;">✅ Render Selesai!</strong>
             <video id="resultVideo" controls playsinline loop></video>
             <a id="downloadBtn" class="download-link" href="#" download="motion-studio.mp4">⬇ Unduh Video ke HP</a>
-            <div class="btn-row">
-              <button id="btnGoToMeta" class="btn btn-purple btn-sm">📝 Buat Deskripsi & CSV</button>
-              <button id="btnShareVideo" class="btn btn-primary btn-sm" style="display:none;">📤 Bagikan</button>
-            </div>
+            <button id="btnShareVideo" class="btn btn-primary" style="display:none;">📤 Bagikan / Simpan via Aplikasi Lain</button>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-title">📦 Bulk Render (File .txt / .js / .svg)</div>
-          <div style="font-size:11.5px; color:var(--text-muted); line-height:1.45;">Pilih beberapa file kode sekaligus untuk dirender otomatis berurutan.</div>
+          <div class="card-title">🎲 Batch Generation (Variasi Seed Otomatis)</div>
+          <div style="font-size:11px; color:var(--text-muted); line-height:1.4;">
+            Merender beberapa variasi animasi berturut-turut dengan <em>Random Seed</em> berbeda tanpa perlu mengatur ulang.
+          </div>
+          <div class="grid-2">
+            <select id="optBatchCount">
+              <option value="2">2 Variasi Video</option>
+              <option value="3" selected>3 Variasi Video</option>
+              <option value="5">5 Variasi Video</option>
+            </select>
+            <button id="btnStartSeedBatch" class="btn btn-amber">⚡ Mulai Batch Seed</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📦 Bulk Render File (.txt / .js / .svg)</div>
           <input id="bulkFileInput" type="file" accept=".txt,.js,.svg" multiple style="font-size:12px;">
           <div id="bulkList" class="bulk-list"></div>
           <div class="btn-row">
@@ -521,43 +518,43 @@
         </div>
       </div>
 
-      <!-- SUB-PANEL 5B (BARU): GENERATOR DESKRIPSI, KEYWORD & CSV MICROSTOCK -->
-      <div id="metaSubWrap" class="sub-wrap" style="display:none;">
+      <!-- SUB-PANEL 2: GENERATOR DESKRIPSI, METADATA & CSV (v6.0 RESTORED) -->
+      <div id="subMetaPanel" class="sub-wrap" style="display:none;">
         <div class="card">
           <div class="card-title">
-            <span>📝 Generator Deskripsi & Metadata</span>
-            <span style="font-size:10px; color:#d8b4fe;">Adobe Stock / Freepik</span>
+            <span>📝 Generator Deskripsi &amp; Metadata</span>
+            <span style="font-size:10px; color:var(--accent);">Adobe Stock / Freepik</span>
           </div>
 
           <div class="form-group">
-            <label for="metaFilename">Nama File Video (Wajib Sama saat Upload CSV)</label>
-            <input id="metaFilename" type="text" placeholder="Contoh: motion-svg-1920x1080.mp4">
+            <label for="metaFilename">
+              <span>Nama File Video (Wajib Sama saat Upload CSV)</span>
+              <span id="metaSyncStatus" style="color:#6ee7b7; font-size:9.5px;"></span>
+            </label>
+            <input id="metaFilename" type="text" placeholder="Contoh: motion-svg-1920x1080-123456.mp4">
           </div>
 
           <div class="grid-2">
             <div class="form-group">
               <label for="metaTopic">Topik / Objek Video</label>
-              <input id="metaTopic" type="text" placeholder="Mis: pemandangan pantai sunset kapal">
+              <input id="metaTopic" type="text" placeholder="Contoh: AI Data Center Nodes">
             </div>
             <div class="form-group">
-              <label for="metaCategory">Kategori Adobe Stock</label>
-              <select id="metaCategory">
-                <option value="8" selected>8 - Graphic Resources</option>
-                <option value="19">19 - Technology</option>
-                <option value="3">3 - Business</option>
-                <option value="11">11 - Landscapes</option>
-                <option value="14">14 - Nature / Plants</option>
-                <option value="4">4 - Culture & Religion</option>
-                <option value="13">13 - Lifestyle</option>
-                <option value="20">20 - Transport</option>
-                <option value="18">18 - States of Mind</option>
-              </select>
+              <label for="metaAdobeCat">Kategori Adobe Stock</label>
+              <select id="metaAdobeCat"></select>
             </div>
           </div>
 
+          <button id="btnMetaFromStudio" class="btn btn-xs">🔄 Ambil Topik &amp; Kategori dari Studio</button>
+
           <div class="btn-row">
-            <button id="btnGenMetaAuto" class="btn btn-primary">⚡ Buat Otomatis (EN)</button>
-            <button id="btnCopyMetaAiPrompt" class="btn btn-purple">🤖 Prompt AI SEO</button>
+            <button id="btnMetaAutoEn" class="btn btn-primary">⚡ Buat Otomatis (EN)</button>
+            <button id="btnMetaPromptSeo" class="btn btn-purple">🤖 Prompt AI SEO</button>
+          </div>
+
+          <div id="metaSeoPromptWrap" class="sub-wrap" style="display:none;">
+            <textarea id="metaSeoPromptOut" class="prompt-area" readonly style="min-height:110px;"></textarea>
+            <button id="btnCopySeoPrompt" class="btn btn-xs btn-primary">📋 Salin Prompt SEO</button>
           </div>
 
           <div class="form-group">
@@ -565,1170 +562,71 @@
               <span>Judul / Title (Inggris, Maks 200)</span>
               <span id="metaTitleCount" class="counter-ok">0 / 200</span>
             </label>
-            <input id="metaTitle" type="text" placeholder="Judul komersial bahasa Inggris...">
+            <input id="metaTitle" type="text" maxlength="200" placeholder="Judul video dalam bahasa Inggris...">
+            <div id="metaTitleWarn" style="font-size:10px; color:#fbbf24;"></div>
+            <button id="btnCopyTitle" class="btn btn-xs" style="align-self:flex-end;">📋 Salin Judul</button>
           </div>
 
           <div class="form-group">
             <label for="metaDesc">
-              <span>Deskripsi Video (Untuk Freepik / Vecteezy / Pond5)</span>
-              <span id="metaDescCount" style="color:var(--text-muted);">0 karakter</span>
+              <span>Deskripsi Video (Freepik / Vecteezy / Pond5)</span>
+              <span id="metaDescCount" style="color:var(--text-muted); font-size:10px;">0 karakter</span>
             </label>
-            <textarea id="metaDesc" class="meta-area" placeholder="Deskripsi lengkap animasi, resolusi, loop, dan kegunaan komersial..."></textarea>
+            <textarea id="metaDesc" rows="3" style="min-height:86px;" placeholder="Deskripsi bahasa Inggris otomatis..."></textarea>
+            <button id="btnCopyDesc" class="btn btn-xs" style="align-self:flex-end;">📋 Salin Deskripsi</button>
           </div>
 
           <div class="form-group">
             <label for="metaKeywords">
-              <span>Keywords (Pisahkan Koma, Maks 49)</span>
+              <span>Keywords (Dipisahkan Koma, Maks 49)</span>
               <span id="metaKwCount" class="counter-ok">0 / 49</span>
             </label>
-            <textarea id="metaKeywords" class="meta-area" placeholder="motion graphics, seamless loop, background, ..."></textarea>
+            <textarea id="metaKeywords" rows="3" style="min-height:82px;" placeholder="keyword1, keyword2, keyword3..."></textarea>
+            <button id="btnCopyKw" class="btn btn-xs" style="align-self:flex-end;">📋 Salin Keywords</button>
           </div>
-
-          <div class="btn-row">
-            <button id="btnCopyTitle" class="btn btn-xs">📋 Salin Judul</button>
-            <button id="btnCopyDesc" class="btn btn-xs">📋 Salin Deskripsi</button>
-            <button id="btnCopyKw" class="btn btn-xs">📋 Salin Keywords</button>
-          </div>
-
-          <button id="btnAddToCsv" class="btn btn-success">➕ Simpan ke Daftar Ekspor CSV</button>
         </div>
 
-        <!-- DAFTAR ANTREAN CSV -->
         <div class="card">
           <div class="card-title">
-            <span>📊 Daftar Ekspor CSV Microstock</span>
-            <span id="csvCountBadge" style="font-size:11px; color:var(--accent);">0 Video</span>
+            <span>📊 Antrean &amp; Export CSV</span>
+            <span id="metaQueueCount" style="font-size:11px; color:#6ee7b7;">0 Video</span>
           </div>
-          <div id="csvList" class="csv-list"></div>
+
+          <label class="toggle-row" for="metaAutoQueue" style="margin:0;">
+            <span style="font-size:11px; font-weight:700;">Auto-tambah ke Antrean CSV setiap selesai render</span>
+            <input id="metaAutoQueue" type="checkbox" checked>
+          </label>
+
+          <button id="btnMetaAddQueue" class="btn btn-success btn-sm">➕ Tambah Baris Ini ke Antrean CSV</button>
+          <div id="metaQueueList" class="meta-queue-list"></div>
+
           <div class="btn-row">
             <button id="btnExportAdobeCsv" class="btn btn-primary btn-sm">⬇ CSV Adobe Stock</button>
-            <button id="btnExportFullCsv" class="btn btn-emerald btn-sm">⬇ CSV + Deskripsi</button>
-            <button id="btnClearCsv" class="btn btn-danger btn-xs" style="flex:0;">Hapus</button>
+            <button id="btnExportExtCsv" class="btn btn-purple btn-sm">⬇ CSV Extended</button>
           </div>
-        </div>
+          <button id="btnClearMetaQueue" class="btn btn-xs">🗑 Kosongkan Antrean CSV</button>
 
-        <!-- CHECKLIST PRA-UPLOAD -->
-        <div class="card">
-          <div class="card-title">✅ Checklist Sebelum Upload</div>
-          <label class="check-item"><input type="checkbox"> <span>Centang <strong>"Created using generative AI tools"</strong> (jika kode dibuat AI)</span></label>
-          <label class="check-item"><input type="checkbox"> <span>Tidak ada logo merek terkenal, watermark, atau angka tahun kadaluwarsa</span></label>
-          <label class="check-item"><input type="checkbox"> <span>10 keyword pertama sudah paling relevan dengan visual utama video</span></label>
+          <div class="info-note">
+            <strong>Format Adobe Stock (5 kolom UTF-8):</strong> <code>Filename,Title,Keywords,Category,Releases</code> dengan kategori berupa angka (<code>1</code>–<code>21</code>). Gunakan <strong>CSV Extended</strong> jika butuh kolom <code>Description</code> untuk agensi lain.
+          </div>
         </div>
       </div>
     </div>
 
+
   </main>
 
-  <div id="toast" class="toast">Tersimpan!</div>
-
-  <!-- TEMPLATE CONTOH BAWAAN -->
-  <script type="text/plain" id="tplCanvas">// Animasi Gelombang Neon & Partikel (Seamless Loop)
-const bg = ctx.createLinearGradient(0, 0, w, h);
-bg.addColorStop(0, "#050816");
-bg.addColorStop(1, "#0f172a");
-ctx.fillStyle = bg;
-ctx.fillRect(0, 0, w, h);
-const angle = progress * Math.PI * 2, cx = w / 2, cy = h / 2, scale = Math.min(w, h);
-const colors = ["#38bdf8", "#818cf8", "#ec4899"];
-for (let j = 0; j < 3; j++) {
-  ctx.beginPath();
-  for (let x = 0; x <= w; x += Math.max(8, w / 80)) {
-    const nx = x / w;
-    const y = cy + Math.sin(nx * Math.PI * 4 + angle + j * 1.4) * (scale * 0.08) + Math.cos(nx * Math.PI * 2 - angle) * (scale * 0.04) + (j - 1) * (scale * 0.06);
-    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.strokeStyle = colors[j]; ctx.lineWidth = Math.max(2, scale * 0.006); ctx.shadowColor = colors[j]; ctx.shadowBlur = 12; ctx.stroke();
-}
-ctx.shadowBlur = 16;
-ctx.beginPath(); ctx.arc(cx, cy, scale * (0.16 + 0.03 * Math.sin(angle * 2)), 0, Math.PI * 2);
-ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, scale * 0.008); ctx.stroke();
-ctx.shadowBlur = 8;
-for (let i = 0; i < 12; i++) {
-  const a = angle + (i / 12) * Math.PI * 2, dist = scale * (0.26 + 0.05 * Math.sin(angle * 2 + i));
-  ctx.beginPath(); ctx.arc(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, Math.max(3, scale * 0.01), 0, Math.PI * 2);
-  ctx.fillStyle = i % 2 === 0 ? "#38bdf8" : "#f472b6"; ctx.fill();
-}
-ctx.shadowBlur = 0;</script>
-
-  <script type="text/plain" id="tplSvg">// Contoh SVG Motion: Flat Vector Pegunungan & Kereta Cepat (Seamless Loop)
-const angle = progress * Math.PI * 2, s = Math.min(w, h);
-const cloudSpan = w + s * 0.5, c1x = ((w * 0.15 + progress * cloudSpan) % cloudSpan) - s * 0.25, c2x = ((w * 0.65 + progress * cloudSpan) % cloudSpan) - s * 0.25;
-const trainW = s * 0.65, trainSpan = w + trainW + s * 0.2, trainX = ((progress * trainSpan) % trainSpan) - trainW - s * 0.1;
-const sunScale = 1 + 0.06 * Math.sin(angle * 2), sunX = w * 0.78, sunY = h * 0.22, waterShift = Math.sin(angle) * (w * 0.02);
-let pillars = "";
-for (let i = 1; i <= 5; i++) pillars += `<rect x="${(w / 6) * i - s * 0.018}" y="${h * 0.67}" width="${s * 0.036}" height="${h * 0.33}" fill="#64748b"/>`;
-return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient>
-    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0369a1"/></linearGradient>
-  </defs>
-  <rect width="${w}" height="${h}" fill="url(#sky)"/>
-  <g transform="translate(${sunX},${sunY}) scale(${sunScale})"><circle r="${s * 0.13}" fill="#fde047" opacity="0.28"/><circle r="${s * 0.09}" fill="#facc15"/></g>
-  <g fill="#ffffff" opacity="0.92">
-    <rect x="${c1x}" y="${h * 0.16}" width="${s * 0.22}" height="${s * 0.065}" rx="${s * 0.032}"/><circle cx="${c1x + s * 0.07}" cy="${h * 0.16}" r="${s * 0.045}"/><circle cx="${c1x + s * 0.14}" cy="${h * 0.15}" r="${s * 0.055}"/>
-    <rect x="${c2x}" y="${h * 0.26}" width="${s * 0.18}" height="${s * 0.052}" rx="${s * 0.026}"/><circle cx="${c2x + s * 0.06}" cy="${h * 0.26}" r="${s * 0.038}"/><circle cx="${c2x + s * 0.12}" cy="${h * 0.25}" r="${s * 0.044}"/>
-  </g>
-  <polygon points="${-w*0.05},${h*0.72} ${w*0.22},${h*0.26} ${w*0.48},${h*0.72}" fill="#1d4ed8"/>
-  <polygon points="${w*0.22},${h*0.26} ${w*0.16},${h*0.365} ${w*0.22},${h*0.34} ${w*0.28},${h*0.365}" fill="#f8fafc"/>
-  <polygon points="${w*0.28},${h*0.72} ${w*0.56},${h*0.22} ${w*0.84},${h*0.72}" fill="#2563eb"/>
-  <polygon points="${w*0.56},${h*0.22} ${w*0.495},${h*0.335} ${w*0.56},${h*0.305} ${w*0.625},${h*0.335}" fill="#ffffff"/>
-  <polygon points="${w*0.62},${h*0.72} ${w*0.86},${h*0.32} ${w*1.08},${h*0.72}" fill="#1e40af"/>
-  <rect x="0" y="${h * 0.7}" width="${w}" height="${h * 0.3}" fill="url(#lake)"/>
-  <g fill="#7dd3fc" opacity="0.35">
-    <rect x="${w*0.12 + waterShift}" y="${h*0.79}" width="${w*0.18}" height="${s*0.01}" rx="4"/>
-    <rect x="${w*0.52 - waterShift}" y="${h*0.86}" width="${w*0.24}" height="${s*0.01}" rx="4"/>
-  </g>
-  ${pillars}
-  <rect x="0" y="${h * 0.65}" width="${w}" height="${s * 0.038}" fill="#475569"/>
-  <g transform="translate(${trainX}, ${h * 0.642 - s * 0.075})">
-    <rect x="0" y="0" width="${trainW}" height="${s * 0.072}" rx="${s * 0.025}" fill="#f8fafc"/>
-    <rect x="0" y="${s * 0.042}" width="${trainW}" height="${s * 0.016}" fill="#0ea5e9"/>
-    <rect x="${trainW * 0.08}" y="${s * 0.014}" width="${trainW * 0.14}" height="${s * 0.022}" rx="3" fill="#0f172a"/>
-    <rect x="${trainW * 0.27}" y="${s * 0.014}" width="${trainW * 0.14}" height="${s * 0.022}" rx="3" fill="#0f172a"/>
-    <rect x="${trainW * 0.46}" y="${s * 0.014}" width="${trainW * 0.14}" height="${s * 0.022}" rx="3" fill="#0f172a"/>
-    <rect x="${trainW * 0.65}" y="${s * 0.014}" width="${trainW * 0.14}" height="${s * 0.022}" rx="3" fill="#0f172a"/>
-    <rect x="${trainW * 0.84}" y="${s * 0.012}" width="${trainW * 0.12}" height="${s * 0.026}" rx="4" fill="#0284c7"/>
-  </g>
-</svg>`;</script>
-
-  <script>
-    const STORAGE_AUTOSAVE = "ms_v6_autosave";
-    const STORAGE_PROJECTS = "ms_v2_projects";
-    const STORAGE_MARKED = "ms_v5_marked";
-    const STORAGE_CUSTOM_TRENDS = "ms_v5_custom_trends";
-    const STORAGE_CSV = "ms_v6_csv_items";
-
-    const SAMPLE_CANVAS_CODE = document.getElementById("tplCanvas").textContent.trim();
-    const SAMPLE_SVG_CODE = document.getElementById("tplSvg").textContent.trim();
-
-    const DEMO_ROCKET_WHITE_BG = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><rect width="320" height="320" fill="#ffffff"/><path d="M160 225 L135 288 L160 272 L185 288 Z" fill="#f97316"/><path d="M160 228 L145 270 L160 260 L175 270 Z" fill="#facc15"/><path d="M115 170 L78 218 L118 210 Z" fill="#ef4444"/><path d="M205 170 L242 218 L202 210 Z" fill="#ef4444"/><path d="M160 36 C205 78 215 150 198 222 L122 222 C105 150 115 78 160 36 Z" fill="#e2e8f0" stroke="#334155" stroke-width="5"/><path d="M160 36 C178 54 189 76 196 98 L124 98 C131 76 142 54 160 36 Z" fill="#ef4444"/><circle cx="160" cy="145" r="28" fill="#0ea5e9" stroke="#1e293b" stroke-width="8"/><circle cx="151" cy="136" r="8" fill="#bae6fd"/><rect x="130" y="218" width="60" height="14" rx="5" fill="#334155"/></svg>`
-    );
-
-    const BUILTIN_TRENDS = [
-      { id: "xmas_bg", title: "Christmas Snowfall & Ornaments", event: "Natal (25 Des)", month: 12, day: 25, mode: "canvas", keyword: "christmas snowfall bokeh loop background", style: "Soft Bokeh Particles & Ambient Light", color: "Merah meriah, Emas mewah, Hijau pinus, dan Putih salju", theme: "Background Natal dengan butiran salju turun lembut, bokeh emas berkilau, dan ornamen pohon natal minimalis", tip: "Laku keras sepanjang Desember untuk iklan promo & ucapan perusahaan." },
-      { id: "xmas_vec", title: "Christmas Gift & Santa Sleigh Vector", event: "Natal (25 Des)", month: 12, day: 25, mode: "svg", keyword: "christmas flat vector motion graphics loop", style: "Flat Vector Minimalist Motion Graphics", color: "Merah meriah, Emas mewah, Hijau pinus, dan Putih salju", theme: "Ilustrasi flat vector malam Natal dengan rumah salju, pohon pinus, dan bintang berkilau", tip: "Gaya flat vector tajam sangat disukai untuk video explainer & banner web." },
-      { id: "newyear", title: "New Year Fireworks & Gold Countdown", event: "Tahun Baru (1 Jan)", month: 1, day: 1, mode: "canvas", keyword: "happy new year gold particles fireworks loop", style: "Abstract Gradient & Glowing Waves", color: "Hitam elegan dan Emas mewah (Gold luxury)", theme: "Kembang api emas elegan dan kilauan partikel mewah perayaan Tahun Baru", tip: "Hindari menulis angka tahun di video agar bisa laku setiap tahun!" },
-      { id: "cny_lantern", title: "Lunar New Year Red Lanterns & Gold", event: "Imlek (6 Feb)", month: 2, day: 6, mode: "svg", keyword: "lunar new year chinese lantern gold loop", style: "Flat Vector Minimalist Motion Graphics", color: "Merah meriah, Emas mewah, Hijau pinus, dan Putih salju", theme: "Lampion merah Imlek bergoyang lembut dengan awan emas tradisional dan koin keberuntungan", tip: "Target ideal 1–2 bulan sebelum Februari untuk pasar Asia & global." },
-      { id: "ramadan", title: "Ramadan Crescent Moon & Mosque Lantern", event: "Ramadan (8 Feb)", month: 2, day: 8, mode: "svg", keyword: "ramadan kareem islamic lantern crescent moon loop", style: "Flat Vector Minimalist Motion Graphics", color: "Hitam elegan dan Emas mewah (Gold luxury)", theme: "Bulan sabit emas, siluet masjid minimalis, lentera fanoos bergoyang, dan bintang malam Ramadan", tip: "Permintaan sangat tinggi di Adobe Stock & Freepik mulai 6 minggu sebelum Ramadan." },
-      { id: "valentine", title: "Valentine Floating Hearts & Romantic Glow", event: "Valentine (14 Feb)", month: 2, day: 14, mode: "canvas", keyword: "valentine hearts romantic bokeh background loop", style: "Soft Bokeh Particles & Ambient Light", color: "Gradien Sunset Oranye, Merah muda, dan Ungu", theme: "Hati minimalis melayang naik dengan kilauan bokeh merah muda romantis", tip: "Cocok untuk konten media sosial, kartu ucapan digital, dan promo Februari." },
-      { id: "eid_fitr", title: "Eid Mubarak Geometric Islamic Pattern", event: "Idul Fitri (10 Mar)", month: 3, day: 10, mode: "svg", keyword: "eid mubarak geometric pattern gold animation", style: "Flat Vector Minimalist Motion Graphics", color: "Hitam elegan dan Emas mewah (Gold luxury)", theme: "Pola geometris islami emas berputar halus dengan ketupat vektor dan bulan sabit", tip: "Puncak penjualan terjadi 3–4 minggu sebelum Hari Raya." },
-      { id: "stpatrick", title: "St. Patrick's Day Shamrock Clover Loop", event: "St. Patrick's Day US (17 Mar)", month: 3, day: 17, mode: "svg", keyword: "st patrick day shamrock clover green loop", style: "Flat Vector Minimalist Motion Graphics", color: "Biru langit cerah, Hijau alam, Kuning matahari, dan Putih bersih", theme: "Daun semanggi hijau shamrock dan koin emas berkilau berputar lembut", tip: "Hari besar populer di pasar Amerika Serikat dengan kompetisi video relatif ringan." },
-      { id: "easter", title: "Spring Blossom & Easter Eggs Pastel", event: "Easter / Musim Semi (28 Mar)", month: 3, day: 28, mode: "svg", keyword: "spring flowers easter pastel vector loop", style: "Flat Vector Minimalist Motion Graphics", color: "Biru langit cerah, Hijau alam, Kuning matahari, dan Putih bersih", theme: "Bunga musim semi bermekaran dan kelopak bunga melayang lembut dengan warna pastel", tip: "Gunakan visual umum musim semi agar tetap dicari hingga bulan Mei." },
-      { id: "earthday", title: "Earth Day Eco Green Planet Animation", event: "Earth Day (22 Apr)", month: 4, day: 22, mode: "svg", keyword: "earth day eco friendly sustainability vector loop", style: "Flat Vector Minimalist Motion Graphics", color: "Biru langit cerah, Hijau alam, Kuning matahari, dan Putih bersih", theme: "Bola bumi berputar dengan turbin angin, daun hijau, dan energi terbarukan", tip: "Keyword ESG & sustainability laku sepanjang tahun, puncak di bulan April." },
-      { id: "mothersday", title: "Mother's Day Floral Ribbon Motion", event: "Mother's Day US (9 Mei)", month: 5, day: 9, mode: "svg", keyword: "mothers day floral pink background animation", style: "Flat Vector Minimalist Motion Graphics", color: "Gradien Sunset Oranye, Merah muda, dan Ungu", theme: "Bingkai bunga vektor bergoyang lembut dengan pita pastel untuk ucapan Hari Ibu", tip: "Buat ruang kosong di tengah agar pembeli mudah menambahkan teks sendiri." },
-      { id: "us_indep", title: "4th of July Stars & Stripes Fireworks", event: "Independence Day US (4 Jul)", month: 7, day: 4, mode: "canvas", keyword: "fourth of july fireworks stars loop", style: "Abstract Gradient & Glowing Waves", color: "Biru tua, Cyan neon, dan Ungu modern", theme: "Kembang api merah putih biru dan bintang berkilau untuk perayaan kemerdekaan", tip: "Pasar pembeli terbesar di Adobe Stock berasal dari Amerika Serikat." },
-      { id: "backschool", title: "Back to School Stationery Icons Loop", event: "Back to School (15 Agu)", month: 8, day: 15, mode: "svg", keyword: "back to school education icons flat vector loop", style: "Flat Vector Minimalist Motion Graphics", color: "Putih bersih, Biru korporat, dan Abu lembut", theme: "Ikon buku, pensil, bola dunia, dan topi wisuda melayang rapi dengan latar bersih", tip: "Laku keras dari Juli hingga September untuk iklan kursus & edukasi." },
-      { id: "laborday", title: "US Labor Day Patriotic Tools & Gears", event: "Labor Day US (6 Sep)", month: 9, day: 6, mode: "svg", keyword: "labor day celebration gears banner loop", style: "Flat Vector Minimalist Motion Graphics", color: "Putih bersih, Biru korporat, dan Abu lembut", theme: "Roda gigi industri berputar dan ikon pekerja modern dengan pita biru merah putih", tip: "Niche liburan US dengan persaingan video lebih ringan." },
-      { id: "halloween", title: "Halloween Spooky Pumpkin & Bats Loop", event: "Halloween (31 Okt)", month: 10, day: 31, mode: "svg", keyword: "halloween pumpkin bats moon flat vector loop", style: "Flat Vector Minimalist Motion Graphics", color: "Gradien Sunset Oranye, Merah muda, dan Ungu", theme: "Bulan purnama besar, kelelawar terbang melintas, dan labu Halloween berkedip", tip: "Salah satu musim terlaris—unggah mulai Agustus/September." },
-      { id: "diwali", title: "Diwali Festival of Lights Diya Lamp", event: "Diwali (29 Okt)", month: 10, day: 29, mode: "svg", keyword: "diwali diya oil lamp mandala gold loop", style: "Flat Vector Minimalist Motion Graphics", color: "Hitam elegan dan Emas mewah (Gold luxury)", theme: "Mandala emas berputar halus dengan lampu minyak Diya menyala hangat", tip: "Permintaan global tinggi menjelang Oktober–November." },
-      { id: "blackfriday", title: "Black Friday & Cyber Monday Neon Sale", event: "Black Friday (26 Nov)", month: 11, day: 26, mode: "canvas", keyword: "black friday cyber monday neon sale background", style: "Neon Cyberpunk HUD & Grid", color: "Biru tua, Cyan neon, dan Ungu modern", theme: "Latar belakang promo diskon futuristik dengan grid neon dan ruang kosong tengah", tip: "Jangan taruh angka diskon tetap agar bisa dipakai semua toko." },
-      { id: "ever_corp", title: "Corporate Growth Chart & Data HUD", event: "Evergreen (Sepanjang Tahun)", evergreen: true, mode: "svg", keyword: "business growth chart infographic flat vector loop", style: "Clean Corporate Data & Infographics", color: "Putih bersih, Biru korporat, dan Abu lembut", theme: "Grafik batang bisnis naik bertahap dengan garis tren dan ikon panah pertumbuhan", tip: "Niche evergreen terlaris untuk presentasi kantor dan video finansial." },
-      { id: "ever_ai", title: "AI Neural Network & Digital Nodes", event: "Evergreen (Sepanjang Tahun)", evergreen: true, mode: "canvas", keyword: "artificial intelligence neural network nodes loop", style: "Neon Cyberpunk HUD & Grid", color: "Biru tua, Cyan neon, dan Ungu modern", theme: "Jaringan titik node AI saling terhubung dengan denyut sinyal cahaya biru cyan", tip: "Tema teknologi AI terus dicari setiap hari tanpa terikat musim." },
-      { id: "ever_ecom", title: "E-Commerce Shopping Cart & Delivery", event: "Evergreen (Sepanjang Tahun)", evergreen: true, mode: "svg", keyword: "online shopping delivery flat vector animation", style: "Flat Vector Minimalist Motion Graphics", color: "Putih bersih, Biru korporat, dan Abu lembut", theme: "Ikon keranjang belanja, paket pengiriman, dan notifikasi pesanan melayang rapi", tip: "Cocok untuk iklan UMKM, aplikasi fintech, dan explainer belanja online." }
-    ];
-
-    // Kamus Mini ID -> EN untuk Generator Metadata Otomatis
-    const ID_TO_EN = {
-      pemandangan: "scenery landscape", tepi: "coastline", pantai: "beach", sunset: "sunset", senja: "sunset",
-      kapal: "sailboat ship", perahu: "boat", laut: "ocean sea", ombak: "waves", matahari: "sun",
-      pegunungan: "mountains", gunung: "mountain", kereta: "train", jembatan: "bridge", awan: "clouds",
-      burung: "birds", pohon: "tree", kelapa: "palm tree", alam: "nature", hutan: "forest", kota: "city",
-      natal: "christmas", salju: "snowfall snow", ornamen: "ornaments", bintang: "stars", hadiah: "gift",
-      tahun: "year", baru: "new", kembang: "fireworks", api: "fire", imlek: "lunar new year", lampion: "lantern",
-      ramadan: "ramadan", masjid: "mosque", bulan: "moon", sabit: "crescent", lentera: "lantern",
-      idul: "eid", fitri: "mubarak", ketupat: "eid", valentine: "valentine", hati: "hearts", cinta: "love",
-      bunga: "flowers", daun: "leaves", bumi: "earth", hijau: "green eco", biru: "blue", merah: "red",
-      kuning: "yellow", putih: "white", hitam: "dark black", emas: "gold luxury", ungu: "purple",
-      gelombang: "waves", neon: "neon glowing", abstrak: "abstract", partikel: "particles", cahaya: "light glow",
-      bisnis: "business corporate", grafik: "chart graph", data: "data analytics", teknologi: "technology digital",
-      futuristik: "futuristic", jaringan: "network", roket: "rocket space", promo: "promo sale", diskon: "discount",
-      belanja: "shopping ecommerce", paket: "delivery", teks: "typography text", logo: "logo", ikon: "icon",
-      melintas: "moving passing", melayang: "floating", berputar: "rotating", turun: "falling", lembut: "smooth soft",
-      cerah: "bright", malam: "night", pagi: "morning", modern: "modern", minimalis: "minimalist", elegan: "elegant"
-    };
-    const STOPWORDS = new Set(["dan", "yang", "di", "ke", "dari", "dengan", "untuk", "pada", "dalam", "ada", "terdapat", "sebuah", "secara", "sangat", "atau", "the", "and", "with", "for", "of", "in", "on", "a", "an"]);
-
-    const canvas = document.getElementById("studioCanvas");
-    const ctx = canvas.getContext("2d");
-    const statusBadge = document.getElementById("statusBadge"), modePill = document.getElementById("modePill"), dragHint = document.getElementById("dragHint");
-    const timeDisplay = document.getElementById("timeDisplay"), btnPlayPause = document.getElementById("btnPlayPause"), btnRestart = document.getElementById("btnRestart"), toastEl = document.getElementById("toast");
-
-    const btnModeCanvas = document.getElementById("btnModeCanvas"), btnModeSvg = document.getElementById("btnModeSvg"), btnModeAsset = document.getElementById("btnModeAsset");
-    const codeEditorWrap = document.getElementById("codeEditorWrap"), assetBuilderWrap = document.getElementById("assetBuilderWrap");
-    const modeHint = document.getElementById("modeHint"), codeInput = document.getElementById("codeInput"), errorBox = document.getElementById("errorBox");
-    const btnRun = document.getElementById("btnRun"), btnPaste = document.getElementById("btnPaste"), btnSample = document.getElementById("btnSample"), btnClear = document.getElementById("btnClear");
-    const projectNameInput = document.getElementById("projectNameInput"), btnSaveProject = document.getElementById("btnSaveProject"), btnBackupJson = document.getElementById("btnBackupJson"), btnRestoreJson = document.getElementById("btnRestoreJson"), importJsonInput = document.getElementById("importJsonInput"), projectList = document.getElementById("projectList");
-
-    const btnDemoAsset = document.getElementById("btnDemoAsset"), assetFileInput = document.getElementById("assetFileInput"), assetBgColor = document.getElementById("assetBgColor");
-    const assetLayerList = document.getElementById("assetLayerList"), layerCountBadge = document.getElementById("layerCountBadge"), assetInspector = document.getElementById("assetInspector"), inspectorTitle = document.getElementById("inspectorTitle"), btnCenterLayer = document.getElementById("btnCenterLayer");
-    const inpBgRemove = document.getElementById("inpBgRemove"), bgRemoveControls = document.getElementById("bgRemoveControls"), inpBgMode = document.getElementById("inpBgMode"), inpBgKeyColor = document.getElementById("inpBgKeyColor"), btnAutoPickCorner = document.getElementById("btnAutoPickCorner"), inpBgTol = document.getElementById("inpBgTol"), valBgTol = document.getElementById("valBgTol"), inpBgFeather = document.getElementById("inpBgFeather"), valBgFeather = document.getElementById("valBgFeather");
-    const inpPosX = document.getElementById("inpPosX"), valPosX = document.getElementById("valPosX"), inpPosY = document.getElementById("inpPosY"), valPosY = document.getElementById("valPosY");
-    const inpScale = document.getElementById("inpScale"), valScale = document.getElementById("valScale"), inpRot = document.getElementById("inpRot"), valRot = document.getElementById("valRot"), inpOpacity = document.getElementById("inpOpacity"), valOpacity = document.getElementById("valOpacity");
-    const inpAnimIn = document.getElementById("inpAnimIn"), inpInDur = document.getElementById("inpInDur"), valInDur = document.getElementById("valInDur");
-    const inpAnimMain = document.getElementById("inpAnimMain"), inpMainSpeed = document.getElementById("inpMainSpeed"), valMainSpeed = document.getElementById("valMainSpeed"), inpMainAmp = document.getElementById("inpMainAmp"), valMainAmp = document.getElementById("valMainAmp");
-    const inpAnimOut = document.getElementById("inpAnimOut"), inpOutDur = document.getElementById("inpOutDur"), valOutDur = document.getElementById("valOutDur");
-
-    const todayDateLabel = document.getElementById("todayDateLabel"), markedCountLabel = document.getElementById("markedCountLabel"), trendSearchInput = document.getElementById("trendSearchInput"), trendList = document.getElementById("trendList");
-    const customTitleInp = document.getElementById("customTitleInp"), customKwInp = document.getElementById("customKwInp"), btnAddCustomTrend = document.getElementById("btnAddCustomTrend");
-
-    const pTargetMode = document.getElementById("pTargetMode"), pTheme = document.getElementById("pTheme"), pStyle = document.getElementById("pStyle"), pColor = document.getElementById("pColor"), pExtra = document.getElementById("pExtra"), btnBuildPrompt = document.getElementById("btnBuildPrompt"), btnCopyPrompt = document.getElementById("btnCopyPrompt"), promptOutput = document.getElementById("promptOutput");
-    const optRatio = document.getElementById("optRatio"), optRes = document.getElementById("optRes"), optDuration = document.getElementById("optDuration"), optFps = document.getElementById("optFps"), optBitrate = document.getElementById("optBitrate"), optGrain = document.getElementById("optGrain"), optPreviewLite = document.getElementById("optPreviewLite"), grainLabel = document.getElementById("grainLabel");
-
-    const btnSubRender = document.getElementById("btnSubRender"), btnSubMeta = document.getElementById("btnSubMeta"), renderSubWrap = document.getElementById("renderSubWrap"), metaSubWrap = document.getElementById("metaSubWrap");
-    const sumDim = document.getElementById("sumDim"), sumTime = document.getElementById("sumTime"), sumFormat = document.getElementById("sumFormat"), sumBitrate = document.getElementById("sumBitrate");
-    const btnStartRender = document.getElementById("btnStartRender"), btnCancelRender = document.getElementById("btnCancelRender"), progressBar = document.getElementById("progressBar"), progressText = document.getElementById("progressText"), resultBox = document.getElementById("resultBox"), resultTitle = document.getElementById("resultTitle"), resultVideo = document.getElementById("resultVideo"), downloadBtn = document.getElementById("downloadBtn"), btnGoToMeta = document.getElementById("btnGoToMeta"), btnShareVideo = document.getElementById("btnShareVideo");
-    const bulkFileInput = document.getElementById("bulkFileInput"), bulkList = document.getElementById("bulkList"), btnStartBulk = document.getElementById("btnStartBulk"), btnClearBulk = document.getElementById("btnClearBulk");
-
-    // Metadata & CSV UI
-    const metaFilename = document.getElementById("metaFilename"), metaTopic = document.getElementById("metaTopic"), metaCategory = document.getElementById("metaCategory");
-    const btnGenMetaAuto = document.getElementById("btnGenMetaAuto"), btnCopyMetaAiPrompt = document.getElementById("btnCopyMetaAiPrompt");
-    const metaTitle = document.getElementById("metaTitle"), metaTitleCount = document.getElementById("metaTitleCount");
-    const metaDesc = document.getElementById("metaDesc"), metaDescCount = document.getElementById("metaDescCount");
-    const metaKeywords = document.getElementById("metaKeywords"), metaKwCount = document.getElementById("metaKwCount");
-    const btnCopyTitle = document.getElementById("btnCopyTitle"), btnCopyDesc = document.getElementById("btnCopyDesc"), btnCopyKw = document.getElementById("btnCopyKw"), btnAddToCsv = document.getElementById("btnAddToCsv");
-    const csvCountBadge = document.getElementById("csvCountBadge"), csvList = document.getElementById("csvList"), btnExportAdobeCsv = document.getElementById("btnExportAdobeCsv"), btnExportFullCsv = document.getElementById("btnExportFullCsv"), btnClearCsv = document.getElementById("btnClearCsv");
-
-    // STATE UTAMA
-    let activeMode = "canvas", modeDrafts = { canvas: SAMPLE_CANVAS_CODE, svg: SAMPLE_SVG_CODE };
-    let userDrawFn = null, userSvgFn = null, isRawSvgMode = false, rawSvgImg = null, lastSvgImg = null, svgDecodeBusy = false, svgLoadToken = 0;
-    let assetLayers = [], selectedLayerId = null, assetBgType = "gradient", assetBgValue = "#0f172a", isDraggingCanvas = false;
-    let activeTrendFilter = "ideal", markedTrendIds = new Set(), customTrends = [], csvItems = [];
-    let lastRenderedFileName = "";
-    let isPlaying = true, isRendering = false, isBulkRunning = false, bulkAborted = false;
-    let currentTime = 0, lastTimestamp = performance.now(), renderStartTime = 0;
-    let mediaRecorder = null, recordedChunks = [], activeBlobUrl = null, lastRenderedFile = null, activeRenderResolve = null;
-    let targetWidth = 1280, targetHeight = 720, selectedMime = { mimeType: "", ext: "webm", label: "WebM" }, bulkQueue = [], grainPattern = null;
-
-    let toastTimer = null;
-    function showToast(msg) {
-      toastEl.textContent = msg; toastEl.classList.add("show");
-      clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
-    }
-
-    async function copyTextSafe(text, successMsg) {
-      if (!text || !text.trim()) { showToast("Teks masih kosong!"); return; }
-      try { await navigator.clipboard.writeText(text); }
-      catch (e) {
-        const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
-      }
-      showToast(successMsg || "Berhasil disalin!");
-    }
-
-    function cleanCodeFromAI(raw) { return String(raw || "").trim().replace(/^```[a-zA-Z0-9_-]*\s*\n?/, "").replace(/\n?```\s*$/, "").trim(); }
-
-    function switchTabById(tabId) {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
-      if (tabId === "tabPrompt") buildAIPrompt();
-      if (tabId === "tabRiset") renderTrendList();
-      updateSummary();
-    }
-    document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchTabById(btn.dataset.tab)));
-
-    function switchRenderSub(sub) {
-      const isMeta = sub === "meta";
-      btnSubRender.className = "mode-btn" + (!isMeta ? " active-canvas" : "");
-      btnSubMeta.className = "mode-btn" + (isMeta ? " active-meta" : "");
-      renderSubWrap.style.display = isMeta ? "none" : "flex";
-      metaSubWrap.style.display = isMeta ? "flex" : "none";
-      if (isMeta) {
-        if (!metaFilename.value.trim()) metaFilename.value = lastRenderedFileName || `motion-${activeMode}-${targetWidth}x${targetHeight}.${selectedMime.ext}`;
-        if (!metaTopic.value.trim()) metaTopic.value = pTheme.value.trim() || "Abstract modern motion background";
-        updateMetaCounters();
-        renderCsvList();
-      }
-    }
-    btnSubRender.addEventListener("click", () => switchRenderSub("render"));
-    btnSubMeta.addEventListener("click", () => switchRenderSub("meta"));
-    btnGoToMeta.addEventListener("click", () => {
-      if (lastRenderedFileName) metaFilename.value = lastRenderedFileName;
-      if (!metaTopic.value.trim()) metaTopic.value = pTheme.value.trim();
-      switchRenderSub("meta");
-      generateMetadataOffline();
-    });
-
-    // ==========================================
-    // 1. ENGINE DESKRIPSI, METADATA & CSV MICROSTOCK
-    // ==========================================
-    function loadCsvStorage() {
-      try { csvItems = JSON.parse(localStorage.getItem(STORAGE_CSV) || "[]"); }
-      catch (e) { csvItems = []; }
-    }
-    function saveCsvStorage() {
-      try { localStorage.setItem(STORAGE_CSV, JSON.stringify(csvItems)); } catch (e) {}
-    }
-
-    function translateWordsToEn(rawText) {
-      const words = String(rawText || "").toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(Boolean);
-      const out = [];
-      words.forEach((w) => {
-        if (STOPWORDS.has(w) || w.length < 2) return;
-        if (ID_TO_EN[w]) ID_TO_EN[w].split(" ").forEach((t) => out.push(t));
-        else out.push(w);
-      });
-      return Array.from(new Set(out));
-    }
-
-    function capTitle(str) {
-      return str.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\s+/g, " ").trim();
-    }
-
-    function getResLabelEn() {
-      if (targetWidth >= 2500 || targetHeight >= 2500) return "2K QHD";
-      if (targetWidth >= 1900 || targetHeight >= 1900) return "Full HD 1080p";
-      return "HD 720p";
-    }
-
-    function generateMetadataOffline() {
-      const topicRaw = (metaTopic.value || pTheme.value || "abstract modern background").trim();
-      const styleRaw = pStyle.value || "Flat Vector Minimalist Motion Graphics";
-      const enTerms = translateWordsToEn(topicRaw);
-      const styleTerms = translateWordsToEn(styleRaw);
-      const colorTerms = translateWordsToEn(pColor.value || "");
-      const dur = getDuration(), fps = optFps.value, resLabel = getResLabelEn(), ratio = optRatio.value;
-      const modeDesc = activeMode === "svg" ? "Flat Vector Motion Graphics" : (activeMode === "asset" ? "Animated Sticker & Object Motion" : "Smooth Digital Motion Background");
-      const orientWord = ratio === "9:16" ? "Vertical" : (ratio === "1:1" ? "Square" : "Widescreen");
-
-      const corePhrase = capTitle(enTerms.slice(0, 7).join(" ") || "Abstract Modern Background");
-      const titleStr = `${corePhrase} Seamless Loop ${modeDesc} Animation`.slice(0, 195);
-
-      const descStr = `Clean and smooth ${resLabel} (${targetWidth}x${targetHeight}, ${fps}fps) ${orientWord.toLowerCase()} seamless loop animation featuring ${corePhrase.toLowerCase()} in ${styleRaw.toLowerCase()} style. Duration ${dur} seconds. Ideal commercial stock footage for advertising, social media content, corporate presentations, explainer videos, digital banners, and broadcast backgrounds.`;
-
-      // Susun keywords berurutan (10 pertama paling relevan!)
-      const kwPool = [
-        ...enTerms.slice(0, 10),
-        "motion graphics", "seamless loop", "animation", "background", "loop",
-        activeMode === "svg" ? "flat vector" : "digital art",
-        activeMode === "svg" ? "vector animation" : "abstract motion",
-        ...styleTerms.slice(0, 5),
-        ...colorTerms.slice(0, 4),
-        ratio === "9:16" ? "vertical video" : "widescreen",
-        "modern", "minimalist", "clean", "smooth", "commercial", "advertising",
-        "presentation", "social media", "explainer", "template", "backdrop", "graphic",
-        "design", "creative", "visual", "footage", "render", "digital", "dynamic", "vibrant"
-      ];
-      const uniqueKw = Array.from(new Set(kwPool.map((k) => k.trim().toLowerCase()).filter((k) => k.length >= 2))).slice(0, 45);
-
-      metaTitle.value = titleStr;
-      metaDesc.value = descStr;
-      metaKeywords.value = uniqueKw.join(", ");
-      updateMetaCounters();
-      showToast("Judul, Deskripsi & Keyword dibuat!");
-    }
-
-    function updateMetaCounters() {
-      const tLen = metaTitle.value.length;
-      metaTitleCount.textContent = `${tLen} / 200`;
-      metaTitleCount.className = tLen > 200 ? "counter-warn" : "counter-ok";
-
-      metaDescCount.textContent = `${metaDesc.value.length} karakter`;
-
-      const kws = metaKeywords.value.split(",").map((k) => k.trim()).filter(Boolean);
-      metaKwCount.textContent = `${kws.length} / 49`;
-      metaKwCount.className = kws.length > 49 ? "counter-warn" : "counter-ok";
-    }
-
-    [metaTitle, metaDesc, metaKeywords].forEach((el) => el.addEventListener("input", updateMetaCounters));
-
-    btnGenMetaAuto.addEventListener("click", generateMetadataOffline);
-
-    btnCopyMetaAiPrompt.addEventListener("click", () => {
-      const topic = (metaTopic.value || pTheme.value || "Motion graphics animation").trim();
-      const prompt = `Buatkan metadata SEO Microstock (bahasa Inggris) untuk video animasi saya yang akan diunggah ke Adobe Stock & Freepik:
-
-DETAIL VIDEO:
-- Tema Visual: ${topic}
-- Gaya: ${activeMode === "svg" ? "Flat Vector SVG Motion" : (activeMode === "asset" ? "Object/Sticker Motion" : "Canvas Motion Graphics")} (${pStyle.value})
-- Spesifikasi: ${targetWidth}x${targetHeight} (${optRatio.value}), ${optFps.value} FPS, durasi ${getDuration()} detik, seamless loop.
-
-FORMAT JAWABAN WAJIB:
-1. TITLE (Inggris, 70-130 karakter, menarik & komersial, tanpa kata "4K" jika resolusi di bawah 4K, tanpa merek dagang).
-2. DESCRIPTION (Inggris, 2-3 kalimat jelas menjelaskan visual & kegunaan komersial).
-3. KEYWORDS (Inggris, tepat 40-45 kata kunci dipisahkan koma dalam 1 baris, 10 kata pertama wajib yang paling relevan dengan objek utama, tanpa duplikat).`;
-      copyTextSafe(prompt, "Prompt Metadata SEO disalin! Tempel ke Gemini");
-    });
-
-    btnCopyTitle.addEventListener("click", () => copyTextSafe(metaTitle.value, "Judul disalin!"));
-    btnCopyDesc.addEventListener("click", () => copyTextSafe(metaDesc.value, "Deskripsi disalin!"));
-    btnCopyKw.addEventListener("click", () => copyTextSafe(metaKeywords.value, "Keywords disalin!"));
-
-    function renderCsvList() {
-      csvCountBadge.textContent = `${csvItems.length} Video`;
-      if (!csvItems.length) {
-        csvList.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); text-align:center; padding:8px;">Belum ada metadata di daftar CSV.</div>`;
-        return;
-      }
-      csvList.innerHTML = "";
-      csvItems.forEach((item) => {
-        const row = document.createElement("div");
-        row.className = "project-item";
-        row.innerHTML = `
-          <div class="project-meta">
-            <div class="project-name"><span class="mini-tag">CAT ${item.category}</span><span class="c-file" style="overflow:hidden; text-overflow:ellipsis;"></span></div>
-            <div class="project-date c-title"></div>
-          </div>
-          <div style="display:flex; gap:5px;">
-            <button class="btn btn-primary btn-xs btn-edit">Edit</button>
-            <button class="btn btn-danger btn-xs btn-del">✕</button>
-          </div>
-        `;
-        row.querySelector(".c-file").textContent = item.filename;
-        row.querySelector(".c-title").textContent = item.title;
-        row.querySelector(".btn-edit").addEventListener("click", () => {
-          metaFilename.value = item.filename;
-          metaTitle.value = item.title;
-          metaDesc.value = item.description || "";
-          metaKeywords.value = item.keywords;
-          metaCategory.value = item.category || "8";
-          updateMetaCounters();
-          showToast("Dimuat ke form edit");
-        });
-        row.querySelector(".btn-del").addEventListener("click", () => {
-          csvItems = csvItems.filter((x) => x.id !== item.id);
-          saveCsvStorage(); renderCsvList(); showToast("Dihapus dari CSV");
-        });
-        csvList.appendChild(row);
-      });
-    }
-
-    btnAddToCsv.addEventListener("click", () => {
-      const fn = metaFilename.value.trim() || `motion-${activeMode}-${Date.now()}.${selectedMime.ext}`;
-      const t = metaTitle.value.trim().slice(0, 200);
-      const d = metaDesc.value.trim();
-      const kwArr = metaKeywords.value.split(",").map((k) => k.trim()).filter(Boolean).slice(0, 49);
-      if (!t || !kwArr.length) { showToast("Isi Judul & Keywords dulu (atau tekan Buat Otomatis)"); return; }
-
-      const existingIdx = csvItems.findIndex((x) => x.filename === fn);
-      const entry = { id: Date.now(), filename: fn, title: t, description: d, keywords: kwArr.join(", "), category: metaCategory.value };
-      if (existingIdx >= 0) csvItems[existingIdx] = entry;
-      else csvItems.unshift(entry);
-      saveCsvStorage(); renderCsvList();
-      showToast(`"${fn}" masuk daftar CSV!`);
-    });
-
-    function csvEscape(val) {
-      const s = String(val || "").replace(/\r?\n/g, " ");
-      return `"${s.replace(/"/g, '""')}"`;
-    }
-
-    function downloadCsvFile(includeDesc) {
-      if (!csvItems.length) { showToast("Daftar CSV masih kosong!"); return; }
-      const header = includeDesc ? "Filename,Title,Description,Keywords,Category,Releases" : "Filename,Title,Keywords,Category,Releases";
-      const rows = csvItems.map((it) => includeDesc
-        ? [it.filename, it.title, it.description, it.keywords, it.category, ""].map(csvEscape).join(",")
-        : [it.filename, it.title, it.keywords, it.category, ""].map(csvEscape).join(",")
-      );
-      const blob = new Blob([header + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = includeDesc ? `microstock-metadata-lengkap-${new Date().toISOString().slice(0, 10)}.csv` : `adobe-stock-metadata-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`CSV (${csvItems.length} video) diunduh!`);
-    }
-
-    btnExportAdobeCsv.addEventListener("click", () => downloadCsvFile(false));
-    btnExportFullCsv.addEventListener("click", () => downloadCsvFile(true));
-    btnClearCsv.addEventListener("click", () => {
-      if (!csvItems.length) return;
-      csvItems = []; saveCsvStorage(); renderCsvList(); showToast("Daftar CSV dikosongkan");
-    });
-
-    // ==========================================
-    // 2. MESIN HAPUS WARNA BACKGROUND
-    // ==========================================
-    function hexToRgb(hex) {
-      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || "#ffffff");
-      return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [255, 255, 255];
-    }
-    function rgbToHex(r, g, b) { return "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join(""); }
-
-    function sampleCornerColor(img) {
-      try {
-        const c = document.createElement("canvas"); c.width = 16; c.height = 16;
-        const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, 16, 16);
-        const px = g.getImageData(1, 1, 1, 1).data;
-        return px[3] < 20 ? "#ffffff" : rgbToHex(px[0], px[1], px[2]);
-      } catch (e) { return "#ffffff"; }
-    }
-
-    function processLayerBgRemoval(layer) {
-      if (!layer || !layer.img || !layer.bgRemove) { if (layer) layer.processedCanvas = null; return; }
-      const rawW = layer.img.naturalWidth || 320, rawH = layer.img.naturalHeight || 320;
-      const sc = Math.min(1, 1280 / Math.max(rawW, rawH));
-      const w = Math.max(1, Math.round(rawW * sc)), h = Math.max(1, Math.round(rawH * sc));
-      const off = layer.processedCanvas || document.createElement("canvas");
-      off.width = w; off.height = h;
-      const octx = off.getContext("2d", { willReadFrequently: true });
-      octx.clearRect(0, 0, w, h); octx.drawImage(layer.img, 0, 0, w, h);
-      const imgData = octx.getImageData(0, 0, w, h), data = imgData.data;
-      const [kr, kg, kb] = hexToRgb(layer.bgKeyColor), tol = layer.bgTolerance * 2.2, feather = layer.bgFeather * 1.8, maxD = tol + feather;
-
-      if (layer.bgMode === "global") {
-        for (let i = 0; i < data.length; i += 4) {
-          if (data[i + 3] === 0) continue;
-          const dist = Math.hypot(data[i] - kr, data[i + 1] - kg, data[i + 2] - kb);
-          if (dist <= tol) data[i + 3] = 0;
-          else if (feather > 0 && dist < maxD) data[i + 3] = Math.round(data[i + 3] * ((dist - tol) / feather));
-        }
-      } else {
-        const total = w * h, visited = new Uint8Array(total), queue = new Int32Array(total);
-        let head = 0, tail = 0;
-        function trySeed(idx) {
-          if (visited[idx]) return;
-          const p = idx * 4;
-          if (Math.hypot(data[p] - kr, data[p + 1] - kg, data[p + 2] - kb) <= maxD || data[p + 3] < 10) { visited[idx] = 1; queue[tail++] = idx; }
-        }
-        for (let x = 0; x < w; x++) { trySeed(x); trySeed((h - 1) * w + x); }
-        for (let y = 0; y < h; y++) { trySeed(y * w); trySeed(y * w + (w - 1)); }
-        while (head < tail) {
-          const idx = queue[head++], p = idx * 4;
-          const dist = Math.hypot(data[p] - kr, data[p + 1] - kg, data[p + 2] - kb);
-          if (dist <= tol || data[p + 3] < 10) {
-            data[p + 3] = 0;
-            const x = idx % w, y = (idx - x) / w;
-            if (x > 0) trySeed(idx - 1); if (x < w - 1) trySeed(idx + 1);
-            if (y > 0) trySeed(idx - w); if (y < h - 1) trySeed(idx + w);
-          } else if (feather > 0 && dist < maxD) {
-            data[p + 3] = Math.round(data[p + 3] * ((dist - tol) / feather));
-          }
-        }
-      }
-      octx.putImageData(imgData, 0, 0);
-      layer.processedCanvas = off;
-    }
-
-    // ==========================================
-    // 3. RISET MUSIMAN
-    // ==========================================
-    function loadRisetStorage() {
-      try { markedTrendIds = new Set(JSON.parse(localStorage.getItem(STORAGE_MARKED) || "[]")); customTrends = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_TRENDS) || "[]"); }
-      catch (e) { markedTrendIds = new Set(); customTrends = []; }
-    }
-    function saveRisetStorage() {
-      try { localStorage.setItem(STORAGE_MARKED, JSON.stringify(Array.from(markedTrendIds))); localStorage.setItem(STORAGE_CUSTOM_TRENDS, JSON.stringify(customTrends)); } catch (e) {}
-    }
-    function getDaysUntilEvent(month, day) {
-      const now = new Date(), todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      let target = new Date(now.getFullYear(), month - 1, day), diff = Math.round((target - todayStart) / 86400000);
-      if (diff < -5) diff = Math.round((new Date(now.getFullYear() + 1, month - 1, day) - todayStart) / 86400000);
-      return diff;
-    }
-
-    function renderTrendList() {
-      const now = new Date();
-      todayDateLabel.textContent = `📅 Hari ini: ${now.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}`;
-      markedCountLabel.textContent = `${markedTrendIds.size} Ditandai`;
-      const q = (trendSearchInput.value || "").trim().toLowerCase();
-      const allItems = [...customTrends, ...BUILTIN_TRENDS].map((item) => {
-        const days = item.evergreen ? 999 : getDaysUntilEvent(item.month, item.day);
-        const bucket = item.evergreen ? "evergreen" : (days <= 30 ? "now" : (days <= 105 ? "ideal" : "later"));
-        return { ...item, days, bucket };
-      });
-      const filtered = allItems.filter((item) => {
-        if (activeTrendFilter === "ideal" && item.bucket !== "ideal") return false;
-        if (activeTrendFilter === "now" && item.bucket !== "now") return false;
-        if (activeTrendFilter === "evergreen" && item.bucket !== "evergreen") return false;
-        if (activeTrendFilter === "marked" && !markedTrendIds.has(item.id)) return false;
-        if (q && !`${item.title} ${item.event} ${item.keyword} ${item.tip || ""}`.toLowerCase().includes(q)) return false;
-        return true;
-      }).sort((a, b) => a.days - b.days);
-
-      if (!filtered.length) { trendList.innerHTML = `<div class="info-note" style="text-align:center;">Tidak ada rekomendasi. Pilih filter <strong>📅 Semua</strong>.</div>`; return; }
-      trendList.innerHTML = "";
-      filtered.forEach((item) => {
-        const isMarked = markedTrendIds.has(item.id);
-        const badgeHtml = item.evergreen ? `<span class="badge-chip badge-ever">♻️ Evergreen</span>` : (item.days <= 30 ? `<span class="badge-chip badge-now">🔥 H-${Math.max(0, item.days)}</span>` : (item.days <= 105 ? `<span class="badge-chip badge-ideal">🎯 H-${item.days} • Ideal</span>` : `<span class="badge-chip badge-later">📅 H-${item.days}</span>`));
-        const card = document.createElement("div");
-        card.className = "trend-card" + (isMarked ? " marked" : "");
-        card.innerHTML = `
-          <div class="trend-head"><div><div class="trend-title"></div><div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;"></div></div>${badgeHtml}</div>
-          <div class="trend-kw"></div><div class="trend-tip"></div>
-          <div class="btn-row">
-            <button class="btn btn-xs ${isMarked ? "btn-success" : ""} btn-mark">${isMarked ? "✅ Terpakai" : "☑ Mark"}</button>
-            <button class="btn btn-xs btn-copy-kw">📋 Copy</button>
-            <a class="btn btn-xs" href="https://stock.adobe.com/search/video?k=${encodeURIComponent(item.keyword)}" target="_blank" rel="noopener">🔍 Stock</a>
-            <button class="btn btn-xs btn-purple btn-use-prompt">⚡ Ke Prompt</button>
-          </div>
-        `;
-        card.querySelector(".trend-title").textContent = item.title;
-        card.querySelector(".trend-head div div:nth-child(2)").textContent = `${item.event} • ${item.mode === "svg" ? "SVG Motion" : "Canvas JS"}`;
-        card.querySelector(".trend-kw").textContent = item.keyword;
-        card.querySelector(".trend-tip").textContent = item.tip || "";
-        card.querySelector(".btn-mark").addEventListener("click", () => {
-          if (markedTrendIds.has(item.id)) markedTrendIds.delete(item.id); else markedTrendIds.add(item.id);
-          saveRisetStorage(); renderTrendList(); showToast("Status ditandai diperbarui!");
-        });
-        card.querySelector(".btn-copy-kw").addEventListener("click", () => copyTextSafe(item.keyword, "Keyword disalin!"));
-        card.querySelector(".btn-use-prompt").addEventListener("click", () => {
-          pTargetMode.value = item.mode === "svg" ? "svg" : "canvas";
-          pTheme.value = item.theme || item.title;
-          metaTopic.value = item.title + " " + item.keyword;
-          if (item.style) pStyle.value = item.style;
-          if (item.color) pColor.value = item.color;
-          pExtra.value = `Fokus visual microstock untuk keyword: ${item.keyword}`;
-          buildAIPrompt(); switchTabById("tabPrompt"); showToast("Tema dikirim ke Prompt & Metadata!");
-        });
-        trendList.appendChild(card);
-      });
-    }
-
-    document.querySelectorAll(".pill-btn").forEach((btn) => btn.addEventListener("click", () => {
-      document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active"); activeTrendFilter = btn.dataset.filter; renderTrendList();
-    }));
-    trendSearchInput.addEventListener("input", renderTrendList);
-    btnAddCustomTrend.addEventListener("click", () => {
-      const title = customTitleInp.value.trim(), kw = customKwInp.value.trim();
-      if (!title || !kw) { showToast("Isi judul & keyword dulu!"); return; }
-      customTrends.unshift({ id: "cust_" + Date.now(), title, event: "Riset Pribadi", evergreen: true, mode: "svg", keyword: kw, style: "Flat Vector Minimalist Motion Graphics", color: "Putih bersih, Biru korporat, dan Abu lembut", theme: title, tip: "Ditambahkan manual dari riset pribadimu." });
-      saveRisetStorage(); customTitleInp.value = ""; customKwInp.value = ""; activeTrendFilter = "all";
-      document.querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
-      renderTrendList(); showToast("Keyword pribadi ditambahkan!");
-    });
-
-    // ==========================================
-    // 4. FILM GRAIN, SAKELAR MODE & ASSET BUILDER
-    // ==========================================
-    function initGrainTile() {
-      const tile = document.createElement("canvas"); tile.width = 96; tile.height = 96;
-      const tCtx = tile.getContext("2d"), img = tCtx.createImageData(96, 96);
-      for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255; }
-      tCtx.putImageData(img, 0, 0); grainPattern = ctx.createPattern(tile, "repeat");
-    }
-
-    function applyFilmGrain() {
-      const level = parseInt(optGrain.value, 10);
-      if (!level || !grainPattern) return;
-      if (activeMode === "asset" && assetBgType === "solid" && assetBgValue.toLowerCase() === "#00ff00") return;
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = level / 220; ctx.globalCompositeOperation = "source-over";
-      const ox = Math.floor(Math.random() * 96), oy = Math.floor(Math.random() * 96);
-      ctx.translate(-ox, -oy); ctx.fillStyle = grainPattern; ctx.fillRect(ox, oy, canvas.width + 96, canvas.height + 96); ctx.restore();
-    }
-
-    function setMode(newMode, skipLoadDraft = false) {
-      if (!skipLoadDraft && (activeMode === "canvas" || activeMode === "svg")) modeDrafts[activeMode] = codeInput.value;
-      activeMode = (newMode === "svg" || newMode === "asset") ? newMode : "canvas";
-      btnModeCanvas.className = "mode-btn" + (activeMode === "canvas" ? " active-canvas" : "");
-      btnModeSvg.className = "mode-btn" + (activeMode === "svg" ? " active-svg" : "");
-      btnModeAsset.className = "mode-btn" + (activeMode === "asset" ? " active-asset" : "");
-
-      if (activeMode === "asset") {
-        modePill.textContent = "ASSET BUILDER"; modePill.className = "mode-pill asset"; dragHint.style.display = "block"; canvas.style.touchAction = "none";
-        codeEditorWrap.style.display = "none"; assetBuilderWrap.style.display = "flex";
-        if (assetLayers.length === 0) addDemoAssetLayer();
-        renderAssetLayerList(); syncInspectorUI(); drawSingleFrame(currentTime);
-      } else {
-        modePill.textContent = activeMode === "svg" ? "SVG MOTION" : "CANVAS JS"; modePill.className = "mode-pill" + (activeMode === "svg" ? " svg" : "");
-        dragHint.style.display = "none"; canvas.style.touchAction = "auto"; codeEditorWrap.style.display = "flex"; assetBuilderWrap.style.display = "none";
-        pTargetMode.value = activeMode;
-        modeHint.innerHTML = activeMode === "svg" ? `<strong>Mode SVG Motion:</strong> Mendukung <strong>SVG Dinamis</strong> (<code>return \`&lt;svg...&gt;\`</code>) &amp; <strong>SVG Statis</strong>.` : `<strong>Mode Canvas JS:</strong> Variabel <code>ctx, w, h, t, progress</code>.`;
-        if (!skipLoadDraft) codeInput.value = modeDrafts[activeMode] || (activeMode === "svg" ? SAMPLE_SVG_CODE : SAMPLE_CANVAS_CODE);
-        compileCode();
-      }
-      updateSummary(); saveAutoState();
-    }
-
-    btnModeCanvas.addEventListener("click", () => { if (!isRendering && activeMode !== "canvas") setMode("canvas"); });
-    btnModeSvg.addEventListener("click", () => { if (!isRendering && activeMode !== "svg") setMode("svg"); });
-    btnModeAsset.addEventListener("click", () => { if (!isRendering && activeMode !== "asset") setMode("asset"); });
-
-    function createAssetLayer(name, imgObj, srcUrl, presets = {}) {
-      const layer = {
-        id: Date.now() + Math.floor(Math.random() * 10000), name, img: imgObj, src: srcUrl, visible: true,
-        x: presets.x ?? 50, y: presets.y ?? 50, scale: presets.scale ?? 58, rotation: presets.rotation ?? 0, opacity: presets.opacity ?? 100,
-        animIn: presets.animIn || "pop", inDur: presets.inDur ?? 0.8, animMain: presets.animMain || "float", mainSpeed: presets.mainSpeed ?? 1, mainAmp: presets.mainAmp ?? 50, animOut: presets.animOut || "fade", outDur: presets.outDur ?? 0.7,
-        bgRemove: Boolean(presets.bgRemove), bgMode: presets.bgMode || "edge", bgKeyColor: presets.bgKeyColor || sampleCornerColor(imgObj), bgTolerance: presets.bgTolerance ?? 28, bgFeather: presets.bgFeather ?? 12, processedCanvas: null
-      };
-      if (layer.bgRemove) processLayerBgRemoval(layer);
-      assetLayers.push(layer); selectedLayerId = layer.id; currentTime = 0; isPlaying = true; btnPlayPause.textContent = "⏸ Pause"; statusBadge.textContent = "Berjalan";
-      renderAssetLayerList(); syncInspectorUI(); drawSingleFrame(currentTime);
-    }
-
-    function addDemoAssetLayer() {
-      const img = new Image();
-      img.onload = () => createAssetLayer("Roket (Latar Putih)", img, DEMO_ROCKET_WHITE_BG, { scale: 60, animIn: "slideUp", animMain: "float", animOut: "slideUp", bgKeyColor: "#ffffff" });
-      img.src = DEMO_ROCKET_WHITE_BG;
-    }
-
-    btnDemoAsset.addEventListener("click", () => { addDemoAssetLayer(); showToast("Contoh stiker ditambahkan!"); });
-    assetFileInput.addEventListener("change", (e) => {
-      Array.from(e.target.files || []).forEach((file, idx) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => { const nm = file.name.replace(/\.[^/.]+$/, ""); createAssetLayer(nm, img, ev.target.result, { x: Math.min(82, 50 + (idx % 3) * 8) }); showToast(`"${nm}" ditambahkan!`); };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-      assetFileInput.value = "";
-    });
-
-    document.querySelectorAll(".swatch-btn[data-bg-type]").forEach((btn) => btn.addEventListener("click", () => {
-      document.querySelectorAll(".swatch-btn[data-bg-type]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active"); assetBgType = btn.dataset.bgType;
-      if (assetBgType === "solid") { assetBgValue = btn.dataset.bgVal; assetBgColor.value = assetBgValue; }
-      drawSingleFrame(currentTime);
-    }));
-    assetBgColor.addEventListener("input", () => {
-      document.querySelectorAll(".swatch-btn[data-bg-type]").forEach((b) => b.classList.remove("active"));
-      assetBgType = "solid"; assetBgValue = assetBgColor.value; drawSingleFrame(currentTime);
-    });
-
-    function getSelectedLayer() { return assetLayers.find((l) => l.id === selectedLayerId) || null; }
-
-    function renderAssetLayerList() {
-      layerCountBadge.textContent = `${assetLayers.length} Layer`;
-      if (!assetLayers.length) { assetLayerList.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); text-align:center; padding:10px;">Belum ada gambar.</div>`; assetInspector.style.display = "none"; return; }
-      assetLayerList.innerHTML = "";
-      for (let i = assetLayers.length - 1; i >= 0; i--) {
-        const layer = assetLayers[i], row = document.createElement("div");
-        row.className = "layer-item" + (layer.id === selectedLayerId ? " selected" : "");
-        row.innerHTML = `<img class="layer-thumb" alt=""><div class="layer-info"><div class="layer-name"></div><div class="layer-sub"></div></div><div class="layer-actions"><button class="btn btn-xs btn-vis">${layer.visible ? "👁" : "🚫"}</button><button class="btn btn-xs btn-up">▲</button><button class="btn btn-xs btn-down">▼</button><button class="btn btn-danger btn-xs btn-del">✕</button></div>`;
-        row.querySelector(".layer-thumb").src = layer.src;
-        row.querySelector(".layer-name").textContent = layer.name;
-        row.querySelector(".layer-sub").textContent = `${layer.bgRemove ? "✂️ BG Dihapus • " : ""}IN:${layer.animIn} • MAIN:${layer.animMain}`;
-        row.addEventListener("click", (ev) => { if (!ev.target.closest("button")) { selectedLayerId = layer.id; renderAssetLayerList(); syncInspectorUI(); } });
-        row.querySelector(".btn-vis").addEventListener("click", () => { layer.visible = !layer.visible; renderAssetLayerList(); drawSingleFrame(currentTime); });
-        row.querySelector(".btn-up").addEventListener("click", () => { if (i < assetLayers.length - 1) { [assetLayers[i + 1], assetLayers[i]] = [assetLayers[i], assetLayers[i + 1]]; renderAssetLayerList(); drawSingleFrame(currentTime); } });
-        row.querySelector(".btn-down").addEventListener("click", () => { if (i > 0) { [assetLayers[i - 1], assetLayers[i]] = [assetLayers[i], assetLayers[i - 1]]; renderAssetLayerList(); drawSingleFrame(currentTime); } });
-        row.querySelector(".btn-del").addEventListener("click", () => { assetLayers = assetLayers.filter((l) => l.id !== layer.id); if (selectedLayerId === layer.id) selectedLayerId = assetLayers.length ? assetLayers[assetLayers.length - 1].id : null; renderAssetLayerList(); syncInspectorUI(); drawSingleFrame(currentTime); });
-        assetLayerList.appendChild(row);
-      }
-    }
-
-    function syncInspectorUI() {
-      const layer = getSelectedLayer();
-      if (!layer) { assetInspector.style.display = "none"; return; }
-      assetInspector.style.display = "flex"; inspectorTitle.textContent = `🎛️ ${layer.name}`;
-      inpBgRemove.checked = layer.bgRemove; bgRemoveControls.style.display = layer.bgRemove ? "flex" : "none";
-      inpBgMode.value = layer.bgMode; inpBgKeyColor.value = layer.bgKeyColor;
-      inpBgTol.value = layer.bgTolerance; valBgTol.textContent = layer.bgTolerance; inpBgFeather.value = layer.bgFeather; valBgFeather.textContent = layer.bgFeather;
-      inpPosX.value = Math.round(layer.x); valPosX.textContent = `${Math.round(layer.x)}%`; inpPosY.value = Math.round(layer.y); valPosY.textContent = `${Math.round(layer.y)}%`;
-      inpScale.value = Math.round(layer.scale); valScale.textContent = `${Math.round(layer.scale)}%`; inpRot.value = Math.round(layer.rotation); valRot.textContent = `${Math.round(layer.rotation)}°`;
-      inpOpacity.value = Math.round(layer.opacity); valOpacity.textContent = `${Math.round(layer.opacity)}%`;
-      inpAnimIn.value = layer.animIn; inpInDur.value = layer.inDur; valInDur.textContent = `${layer.inDur}s`;
-      inpAnimMain.value = layer.animMain; inpMainSpeed.value = layer.mainSpeed; valMainSpeed.textContent = `${layer.mainSpeed}x`; inpMainAmp.value = layer.mainAmp; valMainAmp.textContent = `${layer.mainAmp}%`;
-      inpAnimOut.value = layer.animOut; inpOutDur.value = layer.outDur; valOutDur.textContent = `${layer.outDur}s`;
-    }
-
-    function refreshSelectedBgRemoval() {
-      const layer = getSelectedLayer(); if (!layer) return;
-      layer.bgRemove = inpBgRemove.checked; layer.bgMode = inpBgMode.value; layer.bgKeyColor = inpBgKeyColor.value;
-      layer.bgTolerance = parseInt(inpBgTol.value, 10); layer.bgFeather = parseInt(inpBgFeather.value, 10);
-      valBgTol.textContent = layer.bgTolerance; valBgFeather.textContent = layer.bgFeather;
-      bgRemoveControls.style.display = layer.bgRemove ? "flex" : "none";
-      processLayerBgRemoval(layer); renderAssetLayerList(); drawSingleFrame(currentTime);
-    }
-    [inpBgRemove, inpBgMode, inpBgKeyColor, inpBgTol, inpBgFeather].forEach((el) => { el.addEventListener("input", refreshSelectedBgRemoval); el.addEventListener("change", refreshSelectedBgRemoval); });
-    btnAutoPickCorner.addEventListener("click", () => { const l = getSelectedLayer(); if (!l || !l.img) return; inpBgKeyColor.value = sampleCornerColor(l.img); inpBgRemove.checked = true; refreshSelectedBgRemoval(); showToast("Warna sudut dideteksi!"); });
-    document.querySelectorAll(".bg-key-preset").forEach((btn) => btn.addEventListener("click", () => { inpBgKeyColor.value = btn.dataset.key; inpBgRemove.checked = true; refreshSelectedBgRemoval(); }));
-
-    function bindCtrl(el, prop, isFloat = false, labelEl = null, suffix = "") {
-      const fn = () => {
-        const l = getSelectedLayer(); if (!l) return;
-        const v = isFloat ? parseFloat(el.value) : (el.tagName === "SELECT" ? el.value : parseInt(el.value, 10));
-        l[prop] = v; if (labelEl) labelEl.textContent = `${v}${suffix}`;
-        if (el.tagName === "SELECT") { renderAssetLayerList(); if (prop === "animIn") currentTime = 0; }
-        drawSingleFrame(currentTime);
-      };
-      el.addEventListener("input", fn); el.addEventListener("change", fn);
-    }
-    bindCtrl(inpPosX, "x", false, valPosX, "%"); bindCtrl(inpPosY, "y", false, valPosY, "%"); bindCtrl(inpScale, "scale", false, valScale, "%"); bindCtrl(inpRot, "rotation", false, valRot, "°"); bindCtrl(inpOpacity, "opacity", false, valOpacity, "%");
-    bindCtrl(inpAnimIn, "animIn"); bindCtrl(inpInDur, "inDur", true, valInDur, "s"); bindCtrl(inpAnimMain, "animMain"); bindCtrl(inpMainSpeed, "mainSpeed", false, valMainSpeed, "x"); bindCtrl(inpMainAmp, "mainAmp", false, valMainAmp, "%"); bindCtrl(inpAnimOut, "animOut"); bindCtrl(inpOutDur, "outDur", true, valOutDur, "s");
-    btnCenterLayer.addEventListener("click", () => { const l = getSelectedLayer(); if (!l) return; l.x = 50; l.y = 50; l.rotation = 0; syncInspectorUI(); drawSingleFrame(currentTime); });
-
-    function moveLayerPtr(cx, cy) {
-      const l = getSelectedLayer(), rect = canvas.getBoundingClientRect(); if (!l || !rect.width) return;
-      l.x = Math.round(Math.max(0, Math.min(100, ((cx - rect.left) / rect.width) * 100)));
-      l.y = Math.round(Math.max(0, Math.min(100, ((cy - rect.top) / rect.height) * 100)));
-      inpPosX.value = l.x; inpPosY.value = l.y; valPosX.textContent = `${l.x}%`; valPosY.textContent = `${l.y}%`; drawSingleFrame(currentTime);
-    }
-    canvas.addEventListener("pointerdown", (e) => { if (activeMode === "asset" && !isRendering && getSelectedLayer()) { isDraggingCanvas = true; canvas.setPointerCapture(e.pointerId); moveLayerPtr(e.clientX, e.clientY); } });
-    canvas.addEventListener("pointermove", (e) => { if (isDraggingCanvas && activeMode === "asset" && !isRendering) moveLayerPtr(e.clientX, e.clientY); });
-    canvas.addEventListener("pointerup", () => { isDraggingCanvas = false; }); canvas.addEventListener("pointercancel", () => { isDraggingCanvas = false; });
-
-    function drawAssetBuilderFrame(tVal, dur, progress) {
-      const w = canvas.width, h = canvas.height, s = Math.min(w, h);
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-      if (assetBgType === "gradient") { const bg = ctx.createLinearGradient(0, 0, w, h); bg.addColorStop(0, "#0b1120"); bg.addColorStop(0.5, "#1e1b4b"); bg.addColorStop(1, "#0f172a"); ctx.fillStyle = bg; }
-      else ctx.fillStyle = assetBgValue;
-      ctx.fillRect(0, 0, w, h);
-
-      for (const layer of assetLayers) {
-        if (!layer.visible || !layer.img) continue;
-        const source = (layer.bgRemove && layer.processedCanvas) ? layer.processedCanvas : layer.img;
-        const iw = source.width || source.naturalWidth || 256, ih = source.height || source.naturalHeight || 256, aspect = iw / ih;
-        const refSize = s * (layer.scale / 100), dw = aspect >= 1 ? refSize : refSize * aspect, dh = aspect >= 1 ? refSize / aspect : refSize;
-        const bx = (layer.x / 100) * w, by = (layer.y / 100) * h;
-        let dx = 0, dy = 0, sc = 1, rot = 0, op = layer.opacity / 100;
-
-        const inDur = Math.min(layer.inDur, dur * 0.45);
-        if (layer.animIn !== "none" && inDur > 0 && tVal < inDur) {
-          const u = Math.max(0, Math.min(1, tVal / inDur)), ease = 1 - Math.pow(1 - u, 3);
-          if (layer.animIn === "fade") op *= ease;
-          else if (layer.animIn === "zoom") { sc *= (0.05 + 0.95 * ease); op *= ease; }
-          else if (layer.animIn === "pop") { const c1 = 1.70158; sc *= Math.max(0.05, 1 + (c1 + 1) * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2)); op *= Math.min(1, u * 2.5); }
-          else if (layer.animIn === "slideUp") { dy += (1 - ease) * h * 0.55; op *= ease; }
-          else if (layer.animIn === "slideDown") { dy -= (1 - ease) * h * 0.55; op *= ease; }
-          else if (layer.animIn === "slideLeft") { dx -= (1 - ease) * w * 0.55; op *= ease; }
-          else if (layer.animIn === "slideRight") { dx += (1 - ease) * w * 0.55; op *= ease; }
-        }
-        const angle = progress * Math.PI * 2 * layer.mainSpeed, amp = layer.mainAmp / 50;
-        if (layer.animMain === "float") dy += Math.sin(angle) * (s * 0.045 * amp);
-        else if (layer.animMain === "sway") dx += Math.sin(angle) * (s * 0.055 * amp);
-        else if (layer.animMain === "pulse") sc *= (1 + 0.08 * amp * Math.sin(angle));
-        else if (layer.animMain === "swing") rot += Math.sin(angle) * (12 * amp);
-        else if (layer.animMain === "bounce") dy -= Math.abs(Math.sin(angle)) * (s * 0.075 * amp);
-        else if (layer.animMain === "spin") rot += progress * 360 * layer.mainSpeed;
-
-        const outDur = Math.min(layer.outDur, dur * 0.45), rem = dur - tVal;
-        if (layer.animOut !== "none" && outDur > 0 && rem < outDur) {
-          const u = Math.max(0, Math.min(1, 1 - rem / outDur)), ease = u * u * u;
-          if (layer.animOut === "fade") op *= (1 - ease);
-          else if (layer.animOut === "zoom") { sc *= Math.max(0.02, 1 - ease); op *= (1 - ease); }
-          else if (layer.animOut === "slideUp") { dy -= ease * h * 0.55; op *= (1 - ease); }
-          else if (layer.animOut === "slideDown") { dy += ease * h * 0.55; op *= (1 - ease); }
-          else if (layer.animOut === "slideLeft") { dx -= ease * w * 0.55; op *= (1 - ease); }
-          else if (layer.animOut === "slideRight") { dx += ease * w * 0.55; op *= (1 - ease); }
-        }
-        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, op)); ctx.translate(bx + dx, by + dy);
-        ctx.rotate(((layer.rotation + rot) * Math.PI) / 180); ctx.scale(sc, sc); ctx.drawImage(source, -dw / 2, -dh / 2, dw, dh); ctx.restore();
-      }
-      ctx.restore(); applyFilmGrain();
-    }
-
-    // ==========================================
-    // 5. LOCALSTORAGE, BACKUP JSON, PROMPT & RENDER
-    // ==========================================
-    function saveAutoState() {
-      try {
-        if (activeMode === "canvas" || activeMode === "svg") modeDrafts[activeMode] = codeInput.value;
-        localStorage.setItem(STORAGE_AUTOSAVE, JSON.stringify({
-          activeMode: activeMode === "asset" ? "canvas" : activeMode, modeDrafts, ratio: optRatio.value, res: optRes.value,
-          duration: optDuration.value, fps: optFps.value, bitrate: optBitrate.value, grain: optGrain.value, previewLite: optPreviewLite.checked
-        }));
-      } catch (e) {}
-    }
-
-    function loadAutoState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_AUTOSAVE) || localStorage.getItem("ms_v5_autosave") || localStorage.getItem("ms_v4_autosave") || localStorage.getItem("ms_v3_autosave") || localStorage.getItem("ms_v2_autosave");
-        if (!raw) return false;
-        const data = JSON.parse(raw);
-        if (data.modeDrafts) { if (data.modeDrafts.canvas) modeDrafts.canvas = data.modeDrafts.canvas; if (data.modeDrafts.svg) modeDrafts.svg = data.modeDrafts.svg; }
-        else if (typeof data.code === "string" && data.code.trim()) modeDrafts.canvas = data.code;
-        if (data.activeMode === "svg" || data.activeMode === "canvas") activeMode = data.activeMode;
-        if (data.ratio) optRatio.value = data.ratio; if (data.res) optRes.value = data.res; if (data.duration) optDuration.value = data.duration;
-        if (data.fps) optFps.value = data.fps; if (data.bitrate) optBitrate.value = data.bitrate; if (data.grain !== undefined) optGrain.value = data.grain;
-        if (typeof data.previewLite === "boolean") optPreviewLite.checked = data.previewLite;
-        return true;
-      } catch (e) { return false; }
-    }
-
-    function getSavedProjects() { try { return JSON.parse(localStorage.getItem(STORAGE_PROJECTS) || "[]"); } catch (e) { return []; } }
-
-    function renderProjectList() {
-      const list = getSavedProjects();
-      if (!list.length) { projectList.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); text-align:center; padding:8px;">Belum ada proyek tersimpan.</div>`; return; }
-      projectList.innerHTML = "";
-      list.forEach((proj) => {
-        const pMode = proj.mode === "svg" ? "svg" : "canvas", item = document.createElement("div");
-        item.className = "project-item";
-        item.innerHTML = `<div class="project-meta"><div class="project-name"><span class="mini-tag ${pMode === "svg" ? "svg" : ""}">${pMode.toUpperCase()}</span><span class="p-title" style="overflow:hidden; text-overflow:ellipsis;"></span></div><div class="project-date"></div></div><div style="display:flex; gap:5px;"><button class="btn btn-primary btn-sm btn-load">Buka</button><button class="btn btn-danger btn-sm btn-del">✕</button></div>`;
-        item.querySelector(".p-title").textContent = proj.name; item.querySelector(".project-date").textContent = proj.date || "";
-        item.querySelector(".btn-load").addEventListener("click", () => { codeInput.value = proj.code; setMode(pMode, true); saveAutoState(); showToast(`Membuka "${proj.name}"`); });
-        item.querySelector(".btn-del").addEventListener("click", () => { try { localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(getSavedProjects().filter((p) => p.id !== proj.id))); } catch (e) {} renderProjectList(); showToast("Proyek dihapus"); });
-        projectList.appendChild(item);
-      });
-    }
-
-    btnSaveProject.addEventListener("click", () => {
-      const code = cleanCodeFromAI(codeInput.value); if (!code) { showToast("Kode masih kosong!"); return; }
-      const modeSave = activeMode === "svg" ? "svg" : "canvas", name = projectNameInput.value.trim() || `${modeSave.toUpperCase()} ${new Date().toLocaleTimeString("id-ID")}`;
-      const list = getSavedProjects();
-      list.unshift({ id: Date.now(), name, mode: modeSave, code, date: new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) });
-      try { localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(list.slice(0, 60))); projectNameInput.value = ""; renderProjectList(); showToast(`"${name}" tersimpan!`); }
-      catch (e) { alert("Penyimpanan penuh. Backup JSON dulu lalu hapus proyek lama."); }
-    });
-
-    btnBackupJson.addEventListener("click", () => {
-      const payload = { app: "Motion Studio", version: "6.0", exportedAt: new Date().toISOString(), projects: getSavedProjects(), markedKeywords: Array.from(markedTrendIds), customKeywords: customTrends, csvItems };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), url = URL.createObjectURL(blob), a = document.createElement("a");
-      a.href = url; a.download = `motion-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast("Backup proyek, riset & CSV diunduh!");
-    });
-    btnRestoreJson.addEventListener("click", () => importJsonInput.click());
-    importJsonInput.addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0]; if (!file) return;
-      try {
-        const parsed = JSON.parse(await file.text()), incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.projects) ? parsed.projects : []);
-        const existing = getSavedProjects(), existingKeys = new Set(existing.map((p) => `${p.name}::${p.code.slice(0, 80)}`));
-        let added = 0;
-        incoming.forEach((p, idx) => {
-          if (p && typeof p.code === "string" && p.code.trim()) {
-            const pName = (p.name || `Proyek Restore ${idx + 1}`).trim(), key = `${pName}::${p.code.slice(0, 80)}`;
-            if (!existingKeys.has(key)) { existingKeys.add(key); existing.unshift({ id: Date.now() + idx, name: pName, mode: p.mode === "svg" ? "svg" : "canvas", code: p.code, date: p.date || "Restore" }); added++; }
-          }
-        });
-        if (Array.isArray(parsed.markedKeywords)) parsed.markedKeywords.forEach((id) => markedTrendIds.add(id));
-        if (Array.isArray(parsed.customKeywords)) { const s = new Set(customTrends.map((c) => c.id)); parsed.customKeywords.forEach((c) => { if (c && c.id && !s.has(c.id)) customTrends.push(c); }); }
-        if (Array.isArray(parsed.csvItems)) { const s = new Set(csvItems.map((c) => c.filename)); parsed.csvItems.forEach((c) => { if (c && c.filename && !s.has(c.filename)) csvItems.push(c); }); }
-        localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(existing.slice(0, 60)));
-        saveRisetStorage(); saveCsvStorage(); renderProjectList(); renderTrendList(); renderCsvList();
-        showToast(`Restore selesai (+${added} proyek)!`);
-      } catch (err) { alert("Gagal Restore JSON: " + err.message); }
-      finally { importJsonInput.value = ""; }
-    });
-
-    function buildAIPrompt() {
-      const targetMode = pTargetMode.value, theme = pTheme.value.trim() || "Pemandangan flat vector modern";
-      const style = pStyle.value, color = pColor.value, extra = pExtra.value.trim(), dur = getDuration(), ratio = optRatio.value;
-      promptOutput.value = targetMode === "svg"
-        ? `Buatkan kode SVG Motion (JavaScript yang mengembalikan string SVG vektor) yang tajam, halus, dan layak untuk video microstock.\n\nSPESIFIKASI VISUAL:\n- Tema: ${theme}\n- Gaya Visual: ${style}\n- Palet Warna: ${color}\n- Rasio Target: ${ratio}, Durasi: ${dur} detik${extra ? `\n- Tambahan: ${extra}` : ""}\n\nATURAN WAJIB:\n1. Berikan HANYA isi kode JavaScript yang diakhiri: return \`<svg xmlns="http://www.w3.org/2000/svg" width="\${w}" height="\${h}" viewBox="0 0 \${w} \${h}">...</svg>\`;\n2. TANPA tag <html>, <script>, atau fungsi pembungkus.\n3. Variabel otomatis: w, h, t, progress (0.0 sampai 1.0).\n4. Wajib SEAMLESS LOOP memakai Math.sin(progress * Math.PI * 2), Math.cos(progress * Math.PI * 2), atau rotasi (progress * 360).\n5. Hindari filter blur berat agar mulus di HP. Kembalikan dalam 1 blok JavaScript siap tempel.`
-        : `Buatkan kode animasi HTML5 Canvas 2D yang profesional, halus, ringan di HP, dan layak untuk video microstock.\n\nSPESIFIKASI VISUAL:\n- Tema: ${theme}\n- Gaya Visual: ${style}\n- Palet Warna: ${color}\n- Rasio Target: ${ratio}, Durasi: ${dur} detik${extra ? `\n- Tambahan: ${extra}` : ""}\n\nATURAN WAJIB:\n1. Berikan HANYA isi kode JavaScript untuk menggambar 1 frame (TANPA <html>, <canvas>, <script>, atau requestAnimationFrame).\n2. Variabel otomatis: ctx, w, h, t, progress (0.0 sampai 1.0).\n3. Wajib SEAMLESS LOOP memakai Math.sin(progress * Math.PI * 2) dan Math.cos(progress * Math.PI * 2).\n4. Wajib RESPONSIF memakai persentase dari w, h, atau Math.min(w, h).\n5. Hindari shadowBlur > 20 & Math.random() langsung di loop. Kembalikan dalam 1 blok JavaScript siap tempel.`;
-    }
-    pTargetMode.addEventListener("change", buildAIPrompt);
-    btnBuildPrompt.addEventListener("click", () => { buildAIPrompt(); showToast("Prompt diperbarui!"); });
-    btnCopyPrompt.addEventListener("click", () => { buildAIPrompt(); copyTextSafe(promptOutput.value, "Prompt disalin!"); });
-
-    function detectSupportedFormat() {
-      if (typeof MediaRecorder === "undefined") { selectedMime = { mimeType: "", ext: "mp4", label: "Tidak didukung" }; return; }
-      for (const c of [{ mimeType: "video/mp4;codecs=avc1.42E01E", ext: "mp4", label: "MP4 (H.264)" }, { mimeType: "video/mp4", ext: "mp4", label: "MP4" }, { mimeType: "video/webm;codecs=vp9", ext: "webm", label: "WebM (VP9)" }, { mimeType: "video/webm;codecs=vp8", ext: "webm", label: "WebM (VP8)" }, { mimeType: "video/webm", ext: "webm", label: "WebM" }]) {
-        if (MediaRecorder.isTypeSupported(c.mimeType)) { selectedMime = c; return; }
-      }
-      selectedMime = { mimeType: "", ext: "webm", label: "Default Browser" };
-    }
-
-    function getDuration() { const v = parseFloat(optDuration.value); return isNaN(v) || v < 2 ? 6 : Math.min(v, 60); }
-    function makeEven(n) { const r = Math.round(n); return r % 2 === 0 ? r : r + 1; }
-
-    function applyCanvasResolution(forRender = false) {
-      const base = parseInt(optRes.value, 10), ratio = optRatio.value;
-      let fullW = 1280, fullH = 720;
-      if (ratio === "16:9") { fullH = base; fullW = (base * 16) / 9; } else if (ratio === "9:16") { fullW = base; fullH = (base * 16) / 9; } else { fullW = base; fullH = base; }
-      targetWidth = makeEven(fullW); targetHeight = makeEven(fullH);
-      if (!forRender && optPreviewLite.checked && Math.max(targetWidth, targetHeight) > 640) {
-        const f = 640 / Math.max(targetWidth, targetHeight); canvas.width = makeEven(targetWidth * f); canvas.height = makeEven(targetHeight * f);
-      } else { canvas.width = targetWidth; canvas.height = targetHeight; }
-      svgDecodeBusy = false; grainLabel.textContent = `${optGrain.value}%`; updateSummary(); saveAutoState(); drawSingleFrame(currentTime);
-    }
-
-    function updateSummary() {
-      const dur = getDuration();
-      sumDim.textContent = `${activeMode === "asset" ? "ASET" : activeMode.toUpperCase()} • ${targetWidth}x${targetHeight}`;
-      sumTime.textContent = `${dur} detik • ${optFps.value} FPS`;
-      sumFormat.textContent = selectedMime.label;
-      sumBitrate.textContent = `${parseInt(optBitrate.value, 10) / 1000000} Mbps • Grain ${optGrain.value}%`;
-      timeDisplay.textContent = `${currentTime.toFixed(1)}s / ${dur.toFixed(1)}s`;
-    }
-    [optRatio, optRes, optDuration, optFps, optBitrate, optGrain, optPreviewLite].forEach((el) => { el.addEventListener("input", () => applyCanvasResolution(false)); el.addEventListener("change", () => applyCanvasResolution(false)); });
-
-    function showError(msg) { errorBox.style.display = "block"; errorBox.textContent = "Error Kode: " + msg; statusBadge.textContent = "Error"; }
-    function clearError() { errorBox.style.display = "none"; errorBox.textContent = ""; if (!isRendering) statusBadge.textContent = isPlaying ? "Berjalan" : "Jeda"; }
-
-    function normalizeSvgString(rawSvg, w, h) {
-      let s = String(rawSvg || "").trim();
-      if (!/<svg\b/i.test(s)) throw new Error("Kode SVG harus mengembalikan tag <svg>...</svg>.");
-      if (!/xmlns=/i.test(s)) s = s.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
-      const m = s.match(/<svg[^>]*>/i);
-      if (m) {
-        let tag = m[0];
-        if (!/\bwidth=/i.test(tag)) tag = tag.replace(/<svg\b/i, `<svg width="${w}"`);
-        if (!/\bheight=/i.test(tag)) tag = tag.replace(/<svg\b/i, `<svg height="${h}"`);
-        s = s.replace(m[0], tag);
-      }
-      return s;
-    }
-
-    function compileCode(customRawCode, forcedMode) {
-      clearError();
-      const raw = customRawCode !== undefined ? customRawCode : codeInput.value, code = cleanCodeFromAI(raw);
-      if (customRawCode === undefined && code !== raw.trim()) codeInput.value = code;
-      const modeToUse = forcedMode || activeMode;
-      if (modeToUse === "asset") return assetLayers.length > 0;
-      userDrawFn = null; userSvgFn = null; isRawSvgMode = false; rawSvgImg = null; lastSvgImg = null; svgDecodeBusy = false; svgLoadToken++;
-      if (!code) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height); return false; }
-      try {
-        if (modeToUse === "svg") {
-          if (/^(<\?xml[\s\S]*?)?<svg\b/i.test(code)) {
-            isRawSvgMode = true; const img = new Image(), token = ++svgLoadToken;
-            img.onload = () => { if (token !== svgLoadToken) return; rawSvgImg = img; drawSingleFrame(currentTime); };
-            img.onerror = () => showError("Tag <svg> statis tidak valid.");
-            img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(normalizeSvgString(code, 1024, 1024));
-          } else {
-            userSvgFn = new Function("w", "h", "t", "progress", code);
-            normalizeSvgString(userSvgFn(canvas.width, canvas.height, 0, 0), canvas.width, canvas.height);
-          }
-        } else {
-          userDrawFn = new Function("ctx", "w", "h", "t", "progress", code);
-        }
-        currentTime = 0; isPlaying = true; btnPlayPause.textContent = "⏸ Pause"; statusBadge.textContent = "Berjalan"; saveAutoState(); return true;
-      } catch (err) { showError(err.message); return false; }
-    }
-
-    function canRenderActiveMode() { return activeMode === "asset" ? assetLayers.length > 0 : (activeMode === "svg" ? Boolean(userSvgFn || isRawSvgMode) : Boolean(userDrawFn)); }
-    function drawSvgImageToCanvas(img) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); ctx.restore(); applyFilmGrain(); }
-
-    function drawSingleFrame(tVal) {
-      const dur = getDuration(), progress = Math.min(1, Math.max(0, tVal / dur));
-      if (activeMode === "asset") { drawAssetBuilderFrame(tVal, dur, progress); return; }
-      if (activeMode === "canvas") {
-        if (!userDrawFn) return;
-        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.shadowBlur = 0; ctx.clearRect(0, 0, canvas.width, canvas.height);
-        try { userDrawFn(ctx, canvas.width, canvas.height, tVal, progress); }
-        catch (err) { isPlaying = false; btnPlayPause.textContent = "▶ Play"; showError(err.message); if (isRendering) stopRendering(true); }
-        ctx.restore(); applyFilmGrain(); return;
-      }
-      if (isRawSvgMode) {
-        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height); bg.addColorStop(0, "#0f172a"); bg.addColorStop(1, "#1e293b"); ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        if (rawSvgImg) {
-          const angle = progress * Math.PI * 2, iw = rawSvgImg.naturalWidth || 512, ih = rawSvgImg.naturalHeight || 512, r = Math.min((canvas.width * 0.78) / iw, (canvas.height * 0.78) / ih);
-          ctx.translate(canvas.width / 2, canvas.height / 2 + Math.sin(angle) * (canvas.height * 0.03)); ctx.scale(1 + 0.04 * Math.sin(angle), 1 + 0.04 * Math.sin(angle)); ctx.drawImage(rawSvgImg, -(iw * r) / 2, -(ih * r) / 2, iw * r, ih * r);
-        }
-        ctx.restore(); applyFilmGrain(); return;
-      }
-      if (!userSvgFn) return;
-      if (svgDecodeBusy) { if (lastSvgImg) drawSvgImageToCanvas(lastSvgImg); return; }
-      try {
-        const svgStr = normalizeSvgString(userSvgFn(canvas.width, canvas.height, tVal, progress), canvas.width, canvas.height);
-        svgDecodeBusy = true; const token = ++svgLoadToken, img = new Image();
-        img.onload = () => { if (token !== svgLoadToken) return; lastSvgImg = img; svgDecodeBusy = false; drawSvgImageToCanvas(img); };
-        img.onerror = () => { svgDecodeBusy = false; isPlaying = false; btnPlayPause.textContent = "▶ Play"; showError("Gagal membaca gambar SVG."); if (isRendering) stopRendering(true); };
-        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
-      } catch (err) { svgDecodeBusy = false; isPlaying = false; btnPlayPause.textContent = "▶ Play"; showError(err.message); if (isRendering) stopRendering(true); }
-    }
-
-    function mainLoop(now) {
-      const dt = Math.min((now - lastTimestamp) / 1000, 0.1); lastTimestamp = now; const dur = getDuration();
-      if (isRendering) {
-        const elapsed = (now - renderStartTime) / 1000;
-        if (elapsed >= dur) { currentTime = dur; drawSingleFrame(dur); updateRenderUI(100); stopRendering(false); }
-        else { currentTime = elapsed; drawSingleFrame(currentTime); updateRenderUI(Math.floor((elapsed / dur) * 100)); }
-        timeDisplay.textContent = `${currentTime.toFixed(1)}s / ${dur.toFixed(1)}s`;
-      } else if (isPlaying && canRenderActiveMode()) {
-        currentTime = (currentTime + dt) % dur; drawSingleFrame(currentTime); timeDisplay.textContent = `${currentTime.toFixed(1)}s / ${dur.toFixed(1)}s`;
-      }
-      requestAnimationFrame(mainLoop);
-    }
-
-    function updateRenderUI(percent) { progressBar.style.width = `${percent}%`; progressText.textContent = `Merekam ${activeMode.toUpperCase()} ${targetWidth}x${targetHeight}... ${percent}%`; }
-
-    function renderVideoAsync(customFilePrefix) {
-      return new Promise((resolve) => {
-        if (!canRenderActiveMode()) {
-          if (activeMode === "asset") { alert("Upload minimal 1 gambar di tab Studio terlebih dahulu."); resolve({ ok: false }); return; }
-          if (!compileCode()) { resolve({ ok: false }); return; }
-        }
-        if (typeof MediaRecorder === "undefined" || !canvas.captureStream) { alert("Browser belum mendukung perekaman video. Buka melalui Google Chrome."); resolve({ ok: false }); return; }
-        applyCanvasResolution(true); svgDecodeBusy = false; activeRenderResolve = resolve;
-        recordedChunks = []; lastRenderedFile = null; btnShareVideo.style.display = "none";
-        if (!isBulkRunning) resultBox.style.display = "none";
-        try {
-          const stream = canvas.captureStream(parseInt(optFps.value, 10)), options = { videoBitsPerSecond: parseInt(optBitrate.value, 10) };
-          if (selectedMime.mimeType) options.mimeType = selectedMime.mimeType;
-          mediaRecorder = new MediaRecorder(stream, options);
-          mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
-          mediaRecorder.onstop = () => {
-            applyCanvasResolution(false);
-            const wasCancelled = !recordedChunks.length;
-            if (!wasCancelled) {
-              if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
-              const blobType = selectedMime.mimeType || "video/webm", blob = new Blob(recordedChunks, { type: blobType });
-              activeBlobUrl = URL.createObjectURL(blob);
-              const safePrefix = (customFilePrefix || `motion-${activeMode}-${targetWidth}x${targetHeight}`).replace(/[^a-zA-Z0-9_-]/g, "_");
-              const fileName = `${safePrefix}-${Date.now()}.${selectedMime.ext}`;
-              lastRenderedFileName = fileName;
-              metaFilename.value = fileName;
-              resultTitle.textContent = `✅ Render Selesai! (${(blob.size / 1048576).toFixed(2)} MB • ${selectedMime.ext.toUpperCase()})`;
-              resultVideo.src = activeBlobUrl; downloadBtn.href = activeBlobUrl; downloadBtn.download = fileName;
-              resultBox.style.display = "flex"; progressText.textContent = "Selesai! Video siap diunduh (100%)";
-              try {
-                const fileObj = new File([blob], fileName, { type: blobType.split(";")[0] });
-                if (navigator.canShare && navigator.canShare({ files: [fileObj] })) { lastRenderedFile = fileObj; btnShareVideo.style.display = "block"; }
-              } catch (e) {}
-              downloadBtn.click();
-            }
-            if (activeRenderResolve) { const fn = activeRenderResolve; activeRenderResolve = null; fn({ ok: !wasCancelled }); }
-          };
-          isRendering = true; currentTime = 0; renderStartTime = performance.now(); drawSingleFrame(0); mediaRecorder.start(100);
-          statusBadge.textContent = "● Merekam"; statusBadge.classList.add("recording");
-          btnStartRender.disabled = true; btnStartBulk.disabled = true; btnCancelRender.style.display = "block"; btnPlayPause.disabled = true; updateRenderUI(0);
-        } catch (err) {
-          applyCanvasResolution(false); stopRendering(true);
-          if (activeRenderResolve) { const fn = activeRenderResolve; activeRenderResolve = null; fn({ ok: false }); }
-        }
-      });
-    }
-
-    function stopRendering(isCancelled) {
-      isRendering = false; if (isCancelled) bulkAborted = true;
-      statusBadge.classList.remove("recording"); statusBadge.textContent = "Siap";
-      btnStartRender.disabled = false; btnStartBulk.disabled = bulkQueue.length === 0; btnCancelRender.style.display = "none"; btnPlayPause.disabled = false;
-      if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        if (isCancelled) { recordedChunks = []; progressBar.style.width = "0%"; progressText.textContent = "Render dibatalkan."; }
-        mediaRecorder.stop();
-      } else { applyCanvasResolution(false); if (activeRenderResolve) { const fn = activeRenderResolve; activeRenderResolve = null; fn({ ok: false }); } }
-    }
-
-    btnShareVideo.addEventListener("click", async () => { if (lastRenderedFile) try { await navigator.share({ files: [lastRenderedFile], title: "Hasil Motion Studio" }); } catch (e) {} });
-
-    function renderBulkList() {
-      bulkList.innerHTML = "";
-      bulkQueue.forEach((item) => {
-        const row = document.createElement("div"); row.className = "bulk-item";
-        const sc = item.status === "Selesai" ? "done" : (item.status === "Merekam" ? "active" : (item.status === "Error" ? "err" : ""));
-        row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:68%;"></span><span class="bulk-status ${sc}">${item.status}</span>`;
-        row.firstElementChild.textContent = `[${item.mode.toUpperCase()}] ${item.name}`; bulkList.appendChild(row);
-      });
-      btnStartBulk.textContent = `🚀 Mulai Antrean (${bulkQueue.length})`; btnStartBulk.disabled = bulkQueue.length === 0 || isRendering || isBulkRunning;
-    }
-
-    bulkFileInput.addEventListener("change", async (e) => {
-      bulkQueue = [];
-      for (const f of Array.from(e.target.files || [])) {
-        const text = await f.text();
-        bulkQueue.push({ name: f.name.replace(/\.(txt|js|svg)$/i, ""), mode: (/\.svg$/i.test(f.name) || /<svg\b/i.test(text)) ? "svg" : "canvas", code: text, status: "Menunggu" });
-      }
-      renderBulkList();
-    });
-    btnClearBulk.addEventListener("click", () => { if (!isBulkRunning) { bulkQueue = []; bulkFileInput.value = ""; renderBulkList(); } });
-    btnStartBulk.addEventListener("click", async () => {
-      if (!bulkQueue.length || isRendering) return;
-      isBulkRunning = true; bulkAborted = false; btnStartBulk.disabled = true;
-      for (const item of bulkQueue) {
-        if (bulkAborted) break;
-        item.status = "Merekam"; renderBulkList(); codeInput.value = item.code; setMode(item.mode, true);
-        if (!compileCode(item.code, item.mode)) { item.status = "Error"; renderBulkList(); continue; }
-        const res = await renderVideoAsync(item.name);
-        item.status = res.ok ? "Selesai" : "Error"; renderBulkList();
-        await new Promise((r) => setTimeout(r, 700));
-      }
-      isBulkRunning = false; btnStartBulk.disabled = bulkQueue.length === 0;
-      if (!bulkAborted) showToast("Semua antrean selesai!");
-    });
-
-    btnPlayPause.addEventListener("click", () => { isPlaying = !isPlaying; btnPlayPause.textContent = isPlaying ? "⏸ Pause" : "▶ Play"; statusBadge.textContent = isPlaying ? "Berjalan" : "Jeda"; });
-    btnRestart.addEventListener("click", () => { currentTime = 0; svgDecodeBusy = false; drawSingleFrame(0); });
-    btnRun.addEventListener("click", () => { if (compileCode()) showToast("Kode berhasil dijalankan!"); });
-    btnSample.addEventListener("click", () => { codeInput.value = activeMode === "svg" ? SAMPLE_SVG_CODE : SAMPLE_CANVAS_CODE; compileCode(); showToast(`Contoh ${activeMode.toUpperCase()} dimuat`); });
-    btnClear.addEventListener("click", () => { codeInput.value = ""; compileCode(); });
-    btnPaste.addEventListener("click", async () => {
-      try { const text = await navigator.clipboard.readText(); if (text) { codeInput.value = cleanCodeFromAI(text); compileCode(); showToast("Kode ditempel!"); } }
-      catch (err) { alert("Tekan lama di kotak kode lalu pilih Tempel (Paste), kemudian tekan Jalankan."); }
-    });
-    btnStartRender.addEventListener("click", () => renderVideoAsync());
-    btnCancelRender.addEventListener("click", () => stopRendering(true));
-
-    // INISIALISASI AWAL
-    detectSupportedFormat(); initGrainTile(); loadRisetStorage(); loadCsvStorage(); loadAutoState();
-    codeInput.value = modeDrafts[activeMode] || (activeMode === "svg" ? SAMPLE_SVG_CODE : SAMPLE_CANVAS_CODE);
-    setMode(activeMode, true); renderProjectList(); renderTrendList(); renderCsvList(); applyCanvasResolution(false); buildAIPrompt();
-    requestAnimationFrame(mainLoop);
-  </script>
+  <div id="toast" class="toast">Siap!</div>
+
+  <!-- Three.js CDN Resmi untuk WebGL 3D (Otomatis fallback ke 3D matematis jika offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <!-- Modul Motion Studio v7.0 (Urutan Wajib Dipertahankan) -->
+  <script src="js/config.js"></script>
+  <script src="js/engines.js"></script>
+  <script src="js/trends.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/app.js"></script>
+    <script src="js/app.js"></script>
+  <script src="js/metadata.js"></script>
 </body>
 </html>
