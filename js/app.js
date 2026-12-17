@@ -1,0 +1,1457 @@
+// =========================================================================
+// MOTION STUDIO v7.0 — APPLICATION CONTROLLER (UI & INTEGRATION LAYER)
+// =========================================================================
+
+(function () {
+  const CFG = window.MS_CONFIG;
+  const ENG = window.MS_ENGINES;
+  const TRD = window.MS_TRENDS;
+  const RND = window.MS_RENDERER;
+
+  const KEY_AUTO = "ms_v7_autosave";
+  const KEY_PROJ = "ms_v2_projects"; // Kompatibel dengan proyek lama v2-v6
+
+  const $ = (id) => document.getElementById(id);
+
+  // REFERENSI ELEMEN UTAMA
+  const canvas = $("studioCanvas");
+  const statusBadge = $("statusBadge");
+  const modePill = $("modePill");
+  const stylePill = $("stylePill");
+  const dragHint = $("dragHint");
+  const timeDisplay = $("timeDisplay");
+  const btnPlayPause = $("btnPlayPause");
+  const btnRestart = $("btnRestart");
+  const btnRandomSeedQuick = $("btnRandomSeedQuick");
+  const toastEl = $("toast");
+
+  // STUDIO CONTROLS
+  const modeBtns = {
+    canvas: $("btnModeCanvas"), svg: $("btnModeSvg"), css: $("btnModeCss"),
+    webgl: $("btnModeWebgl"), hybrid: $("btnModeHybrid"), asset: $("btnModeAsset")
+  };
+  const creativeControlsWrap = $("creativeControlsWrap");
+  const optCategory = $("optCategory");
+  const optStyle = $("optStyle");
+  const optPalette = $("optPalette");
+  const paletteStrip = $("paletteStrip");
+  const styleTraitsHint = $("styleTraitsHint");
+
+  const codeControlsWrap = $("codeControlsWrap");
+  const chkUseCustomCode = $("chkUseCustomCode");
+  const customCodeAreaWrap = $("customCodeAreaWrap");
+  const codeInput = $("codeInput");
+  const errorBox = $("errorBox");
+  const modeHint = $("modeHint");
+
+  const cssControlsWrap = $("cssControlsWrap");
+  const cssPreset = $("cssPreset");
+  const cssTitle = $("cssTitle");
+  const cssSubtitle = $("cssSubtitle");
+  const cssBadge = $("cssBadge");
+
+  const webglControlsWrap = $("webglControlsWrap");
+  const webglPreset = $("webglPreset");
+  const webglWireframe = $("webglWireframe");
+  const webglEngineStatus = $("webglEngineStatus");
+
+  const hybridControlsWrap = $("hybridControlsWrap");
+  const hybridCombo = $("hybridCombo");
+
+  const assetBuilderWrap = $("assetBuilderWrap");
+  const assetFileInput = $("assetFileInput");
+  const assetBgColor = $("assetBgColor");
+  const assetLayerList = $("assetLayerList");
+  const layerCountBadge = $("layerCountBadge");
+  const assetInspector = $("assetInspector");
+  const inspectorTitle = $("inspectorTitle");
+
+  const inpBgRemove = $("inpBgRemove"), bgRemoveControls = $("bgRemoveControls");
+  const inpBgMode = $("inpBgMode"), inpBgKeyColor = $("inpBgKeyColor");
+  const inpBgTol = $("inpBgTol"), valBgTol = $("valBgTol");
+  const inpBgFeather = $("inpBgFeather"), valBgFeather = $("valBgFeather");
+
+  // PROJECTS
+  const projectNameInput = $("projectNameInput");
+  const projectList = $("projectList");
+  const importJsonInput = $("importJsonInput");
+
+  // RISET
+  const todayDateLabel = $("todayDateLabel");
+  const dataStatusPill = $("dataStatusPill");
+  const lastCheckedLabel = $("lastCheckedLabel");
+  const sourceStatusGrid = $("sourceStatusGrid");
+  const optTrendPeriod = $("optTrendPeriod");
+  const btnRefreshResearch = $("btnRefreshResearch");
+  const trendSearchInput = $("trendSearchInput");
+  const markedCountLabel = $("markedCountLabel");
+  const trendList = $("trendList");
+  const customTitleInp = $("customTitleInp");
+  const customKwInp = $("customKwInp");
+  const customCatInp = $("customCatInp");
+
+  // PROMPT
+  const pEngine = $("pEngine"), pCategory = $("pCategory"), pStyle = $("pStyle");
+  const pPalette = $("pPalette"), pTheme = $("pTheme"), pExtra = $("pExtra"), promptOutput = $("promptOutput");
+
+  // SETTING & RENDER
+  const optResPreset = $("optResPreset"), optDuration = $("optDuration"), optFps = $("optFps");
+  const optPreviewQual = $("optPreviewQual"), optSpeed = $("optSpeed"), valSpeed = $("valSpeed");
+  const optSeed = $("optSeed"), optSeamless = $("optSeamless");
+  const optBgMode = $("optBgMode"), optBgColor = $("optBgColor");
+  const optBitrate = $("optBitrate"), optGrain = $("optGrain"), grainLabel = $("grainLabel");
+  const deviceWarningBox = $("deviceWarningBox"), renderWarningBox = $("renderWarningBox");
+
+  const sumDim = $("sumDim"), sumTime = $("sumTime"), sumFormat = $("sumFormat"), sumBitrate = $("sumBitrate");
+  const btnStartRender = $("btnStartRender"), btnCancelRender = $("btnCancelRender");
+  const progressBar = $("progressBar"), progressText = $("progressText");
+  const resultBox = $("resultBox"), resultTitle = $("resultTitle"), resultVideo = $("resultVideo");
+  const downloadBtn = $("downloadBtn"), btnShareVideo = $("btnShareVideo");
+  const optBatchCount = $("optBatchCount"), btnStartSeedBatch = $("btnStartSeedBatch");
+  const bulkFileInput = $("bulkFileInput"), bulkList = $("bulkList");
+  const btnStartBulk = $("btnStartBulk"), btnClearBulk = $("btnClearBulk");
+
+  // STATE APLIKASI
+  const appState = {
+    mode: "canvas",
+    categoryId: "tech_ai",
+    styleId: "abstract_waves",
+    paletteId: "cyber_blue",
+    useCustomCode: false,
+    drafts: { canvas: ENG.getSampleCode("canvas"), svg: ENG.getSampleCode("svg") },
+    seed: 1337,
+    speed: 1,
+    seamless: true,
+    dur: 10,
+    fps: 30,
+    resPreset: "fhd1080",
+    previewQual: "medium",
+    bitrate: 16000000,
+    grain: 4,
+    bgOpt: { mode: "palette", color: "#070b1a" },
+    cssConfig: { preset: "kinetic", title: "AI INFRASTRUCTURE", subtitle: "Next-Gen Digital Motion Loop", badge: "TRENDING 2026" },
+    webglConfig: { preset: "abstract_torus", wireframe: false },
+    hybridConfig: { combo: "svg+canvas" },
+    activeTrendFilter: "emerging",
+    lastRenderedFile: null,
+    bulkQueue: []
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2300);
+  }
+
+  function buildRenderStateSnapshot() {
+    return {
+      mode: appState.mode,
+      palette: CFG.getPalette(appState.paletteId),
+      style: CFG.getStyle(appState.styleId),
+      seed: appState.seed,
+      dur: appState.dur,
+      speed: appState.speed,
+      seamless: appState.seamless,
+      grain: appState.grain,
+      useCustomCode: appState.useCustomCode,
+      bgOpt: appState.bgOpt,
+      cssConfig: appState.cssConfig,
+      webglConfig: appState.webglConfig,
+      hybridConfig: appState.hybridConfig
+    };
+  }
+
+  // =======================================================================
+  // 1. POPULATE DROPDOWNS (14 STYLE, 14 PALETTE, 15 CATEGORY, HYBRID, RES)
+  // =======================================================================
+  function populateSelect(el, items, getVal, getText) {
+    el.innerHTML = "";
+    items.forEach((it) => {
+      const opt = document.createElement("option");
+      opt.value = getVal(it);
+      opt.textContent = getText(it);
+      el.appendChild(opt);
+    });
+  }
+
+  function initDropdowns() {
+    const cats = Object.values(CFG.CATEGORIES);
+    const styles = Object.values(CFG.STYLES);
+    const pals = Object.values(CFG.PALETTES);
+    const engs = Object.values(CFG.ENGINES).filter((e) => e.id !== "asset");
+
+    populateSelect(optCategory, cats, (x) => x.id, (x) => x.name);
+    populateSelect(pCategory, cats, (x) => x.id, (x) => x.name);
+    populateSelect(customCatInp, cats, (x) => x.id, (x) => x.name);
+
+    populateSelect(optStyle, styles, (x) => x.id, (x) => x.name);
+    populateSelect(pStyle, styles, (x) => x.id, (x) => x.name);
+
+    populateSelect(optPalette, pals, (x) => x.id, (x) => x.name);
+    populateSelect(pPalette, pals, (x) => x.id, (x) => x.name);
+
+    populateSelect(pEngine, engs, (x) => x.id, (x) => `${x.name} — ${x.desc}`);
+    populateSelect(hybridCombo, CFG.HYBRID_COMBOS, (x) => x.id, (x) => x.name);
+    populateSelect(optResPreset, Object.values(RND.RESOLUTION_PRESETS), (x) => x.id, (x) => x.label);
+  }
+
+  function renderPalettePreview() {
+    const p = CFG.getPalette(appState.paletteId);
+    paletteStrip.innerHTML = `
+      <div class="palette-dot" style="background:${p.bg}" title="Background"></div>
+      <div class="palette-dot" style="background:${p.primary}" title="Primary"></div>
+      <div class="palette-dot" style="background:${p.secondary}" title="Secondary"></div>
+      <div class="palette-dot" style="background:${p.accent}" title="Accent"></div>
+      <div class="palette-dot" style="background:${p.support}" title="Support"></div>
+    `;
+    const st = CFG.getStyle(appState.styleId);
+    stylePill.textContent = `${st.name} • ${p.name}`;
+    styleTraitsHint.textContent = `Karakter ${st.name}: ${st.traits}.`;
+  }
+
+  // =======================================================================
+  // 2. TAB & ENGINE MODE SWITCHING
+  // =======================================================================
+  function switchTab(tabId) {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+    if (tabId === "tabPrompt") buildAIPrompt();
+    if (tabId === "tabRiset") renderTrendDashboard();
+    if (tabId === "tabRender" || tabId === "tabSetting") updateSummaryAndWarnings();
+  }
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  function updateEnginePanels() {
+    const m = appState.mode;
+    Object.keys(modeBtns).forEach((k) => {
+      modeBtns[k].className = "mode-btn" + (k === m ? ` active-${k}` : "");
+    });
+
+    const engInfo = CFG.ENGINES[m] || CFG.ENGINES.canvas;
+    modePill.textContent = engInfo.short;
+    modePill.className = "mode-pill" + (m !== "canvas" ? ` ${m}` : "");
+
+    const isAsset = m === "asset";
+    const isCodeCapable = m === "canvas" || m === "svg";
+    const combo = appState.hybridConfig.combo;
+    const needsCss = m === "css" || (m === "hybrid" && combo.includes("css"));
+    const needsWebgl = m === "webgl" || (m === "hybrid" && combo.includes("webgl"));
+
+    creativeControlsWrap.style.display = isAsset ? "none" : "flex";
+    codeControlsWrap.style.display = isCodeCapable ? "flex" : "none";
+    cssControlsWrap.style.display = needsCss ? "flex" : "none";
+    webglControlsWrap.style.display = needsWebgl ? "flex" : "none";
+    hybridControlsWrap.style.display = m === "hybrid" ? "flex" : "none";
+    assetBuilderWrap.style.display = isAsset ? "flex" : "none";
+    dragHint.style.display = isAsset ? "block" : "none";
+    canvas.style.touchAction = isAsset ? "none" : "auto";
+
+    if (isCodeCapable) {
+      chkUseCustomCode.checked = appState.useCustomCode;
+      customCodeAreaWrap.style.display = appState.useCustomCode ? "flex" : "none";
+      modeHint.innerHTML = m === "svg"
+        ? `<strong>SVG Motion:</strong> Variabel aktif <code>w, h, t, progress, palette, style, rng</code>. Kembalikan <code>&lt;svg&gt;...&lt;/svg&gt;</code>.`
+        : `<strong>Canvas 2D:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng</code>.`;
+    }
+
+    if (isAsset) {
+      if (!ENG.asset.store.layers.length) {
+        ENG.asset.addDemoLayer(() => {
+          renderAssetLayerList();
+          syncAssetInspector();
+          RND.drawFrameNow(buildRenderStateSnapshot());
+        });
+      }
+      renderAssetLayerList();
+      syncAssetInspector();
+    }
+
+    if (needsWebgl) {
+      webglEngineStatus.textContent = typeof window.THREE !== "undefined"
+        ? "WebGL Three.js Aktif (Dioptimalkan Mobile)"
+        : "Mode Offline: Menggunakan Proyeksi 3D Matematis";
+    }
+
+    renderPalettePreview();
+    updateSummaryAndWarnings();
+    RND.drawFrameNow(buildRenderStateSnapshot());
+    saveAutoState();
+  }
+
+  function setMode(newMode, opts = {}) {
+    if (RND.isRendering()) return;
+    if ((appState.mode === "canvas" || appState.mode === "svg") && !opts.skipSaveDraft) {
+      appState.drafts[appState.mode] = codeInput.value;
+    }
+    appState.mode = CFG.ENGINES[newMode] ? newMode : "canvas";
+    if (appState.mode === "canvas" || appState.mode === "svg") {
+      if (!opts.keepCodeInput) {
+        codeInput.value = appState.drafts[appState.mode] || ENG.getSampleCode(appState.mode);
+      }
+      if (appState.useCustomCode) compileActiveCustomCode();
+    }
+    updateEnginePanels();
+  }
+
+  Object.keys(modeBtns).forEach((k) => {
+    modeBtns[k].addEventListener("click", () => setMode(k));
+  });
+
+  // =======================================================================
+  // 3. CUSTOM CODE, STYLE, PALETTE, CSS, WEBGL, HYBRID EVENTS
+  // =======================================================================
+  function showCodeError(msg) {
+    errorBox.style.display = msg ? "block" : "none";
+    errorBox.textContent = msg ? "Error Kode: " + msg : "";
+    if (msg) statusBadge.textContent = "Error";
+  }
+
+  function compileActiveCustomCode() {
+    showCodeError("");
+    if (appState.mode !== "canvas" && appState.mode !== "svg") return true;
+    const dims = RND.getTargetDimensions();
+    const res = ENG.compileCustomCode(
+      appState.mode,
+      codeInput.value,
+      dims.w,
+      dims.h,
+      CFG.getPalette(appState.paletteId),
+      CFG.getStyle(appState.styleId),
+      appState.seed
+    );
+    if (!res.ok) {
+      showCodeError(res.error);
+      return false;
+    }
+    appState.drafts[appState.mode] = codeInput.value;
+    statusBadge.textContent = RND.isPlaying() ? "Berjalan" : "Jeda";
+    RND.restartTime(buildRenderStateSnapshot());
+    saveAutoState();
+    return true;
+  }
+
+  chkUseCustomCode.addEventListener("change", () => {
+    appState.useCustomCode = chkUseCustomCode.checked;
+    customCodeAreaWrap.style.display = appState.useCustomCode ? "flex" : "none";
+    if (appState.useCustomCode) compileActiveCustomCode();
+    else { showCodeError(""); RND.drawFrameNow(buildRenderStateSnapshot()); }
+    saveAutoState();
+  });
+
+  $("btnRun").addEventListener("click", () => {
+    appState.useCustomCode = true;
+    chkUseCustomCode.checked = true;
+    customCodeAreaWrap.style.display = "flex";
+    if (compileActiveCustomCode()) showToast("Kode kustom dijalankan!");
+  });
+
+  $("btnSample").addEventListener("click", () => {
+    codeInput.value = ENG.getSampleCode(appState.mode);
+    appState.useCustomCode = true;
+    chkUseCustomCode.checked = true;
+    customCodeAreaWrap.style.display = "flex";
+    compileActiveCustomCode();
+    showToast("Contoh kode dimuat!");
+  });
+
+  $("btnClear").addEventListener("click", () => {
+    codeInput.value = "";
+    ENG.clearCustomCode(appState.mode);
+    appState.useCustomCode = false;
+    chkUseCustomCode.checked = false;
+    customCodeAreaWrap.style.display = "none";
+    RND.drawFrameNow(buildRenderStateSnapshot());
+  });
+
+  $("btnPaste").addEventListener("click", async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (txt) {
+        codeInput.value = ENG.cleanCodeFromAI(txt);
+        appState.useCustomCode = true;
+        chkUseCustomCode.checked = true;
+        customCodeAreaWrap.style.display = "flex";
+        compileActiveCustomCode();
+        showToast("Kode ditempel & dijalankan!");
+      }
+    } catch (e) {
+      alert("Tekan lama di kotak kode lalu pilih Tempel (Paste), kemudian tekan Jalankan.");
+    }
+  });
+
+  optCategory.addEventListener("change", () => {
+    appState.categoryId = optCategory.value;
+    const cat = CFG.getCategory(appState.categoryId);
+    appState.styleId = cat.style;
+    appState.paletteId = cat.palette;
+    optStyle.value = appState.styleId;
+    optPalette.value = appState.paletteId;
+    renderPalettePreview();
+    RND.drawFrameNow(buildRenderStateSnapshot());
+    saveAutoState();
+  });
+
+  optStyle.addEventListener("change", () => {
+    appState.styleId = optStyle.value;
+    renderPalettePreview();
+    RND.drawFrameNow(buildRenderStateSnapshot());
+    saveAutoState();
+  });
+
+  optPalette.addEventListener("change", () => {
+    appState.paletteId = optPalette.value;
+    renderPalettePreview();
+    RND.drawFrameNow(buildRenderStateSnapshot());
+    saveAutoState();
+  });
+
+  [cssPreset, cssTitle, cssSubtitle, cssBadge].forEach((el) => {
+    el.addEventListener("input", () => {
+      appState.cssConfig = {
+        preset: cssPreset.value,
+        title: cssTitle.value || "MOTION STUDIO",
+        subtitle: cssSubtitle.value || "",
+        badge: cssBadge.value || ""
+      };
+      RND.drawFrameNow(buildRenderStateSnapshot());
+      saveAutoState();
+    });
+  });
+
+  webglPreset.addEventListener("change", () => {
+    appState.webglConfig.preset = webglPreset.value;
+    RND.drawFrameNow(buildRenderStateSnapshot());
+    saveAutoState();
+  });
+  webglWireframe.addEventListener("change", () => {
+    appState.webglConfig.wireframe = webglWireframe.checked;
+    RND.drawFrameNow(buildRenderStateSnapshot());
+    saveAutoState();
+  });
+  hybridCombo.addEventListener("change", () => {
+    appState.hybridConfig.combo = hybridCombo.value;
+    updateEnginePanels();
+  });
+
+  // =======================================================================
+  // 4. ASSET MOTION BUILDER & HAPUS WARNA BACKGROUND (v5.0 PRESERVED)
+  // =======================================================================
+  $("btnDemoAsset").addEventListener("click", () => {
+    ENG.asset.addDemoLayer(() => {
+      renderAssetLayerList();
+      syncAssetInspector();
+      RND.drawFrameNow(buildRenderStateSnapshot());
+      showToast("Contoh stiker ditambahkan!");
+    });
+  });
+
+  assetFileInput.addEventListener("change", (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach((file, idx) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        const img = new Image();
+        img.onload = () => {
+          const cleanName = file.name.replace(/\.[^/.]+$/, "");
+          ENG.asset.addLayer(cleanName, img, dataUrl, { x: Math.min(82, 50 + (idx % 3) * 8), y: 50, scale: 58 });
+          renderAssetLayerList();
+          syncAssetInspector();
+          RND.restartTime(buildRenderStateSnapshot());
+          showToast(`"${cleanName}" ditambahkan!`);
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+    assetFileInput.value = "";
+  });
+
+  document.querySelectorAll(".swatch-btn[data-bg-type]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".swatch-btn[data-bg-type]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      ENG.asset.store.bgType = btn.dataset.bgType;
+      if (btn.dataset.bgType === "solid") {
+        ENG.asset.store.bgValue = btn.dataset.bgVal;
+        assetBgColor.value = btn.dataset.bgVal;
+      }
+      RND.drawFrameNow(buildRenderStateSnapshot());
+    });
+  });
+
+  assetBgColor.addEventListener("input", () => {
+    document.querySelectorAll(".swatch-btn[data-bg-type]").forEach((b) => b.classList.remove("active"));
+    ENG.asset.store.bgType = "solid";
+    ENG.asset.store.bgValue = assetBgColor.value;
+    RND.drawFrameNow(buildRenderStateSnapshot());
+  });
+
+  function renderAssetLayerList() {
+    const layers = ENG.asset.store.layers;
+    layerCountBadge.textContent = `${layers.length} Layer`;
+    if (!layers.length) {
+      assetLayerList.innerHTML = `<div style="font-size:11px; color:var(--text-muted); text-align:center; padding:8px;">Belum ada gambar. Upload PNG/JPG di atas.</div>`;
+      assetInspector.style.display = "none";
+      return;
+    }
+    assetLayerList.innerHTML = "";
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const layer = layers[i];
+      const row = document.createElement("div");
+      row.className = "layer-item" + (layer.id === ENG.asset.store.selectedId ? " selected" : "");
+      row.innerHTML = `
+        <img class="layer-thumb" alt="">
+        <div class="layer-info"><div class="layer-name"></div><div class="layer-sub"></div></div>
+        <div class="layer-actions">
+          <button class="btn btn-xs btn-vis">${layer.visible ? "👁" : "🚫"}</button>
+          <button class="btn btn-xs btn-up">▲</button>
+          <button class="btn btn-xs btn-down">▼</button>
+          <button class="btn btn-danger btn-xs btn-del">✕</button>
+        </div>
+      `;
+      row.querySelector(".layer-thumb").src = layer.src;
+      row.querySelector(".layer-name").textContent = layer.name;
+      row.querySelector(".layer-sub").textContent = `${layer.bgRemove ? "✂️ BG Hapus • " : ""}IN:${layer.animIn} • MAIN:${layer.animMain}`;
+
+      row.addEventListener("click", (ev) => {
+        if (ev.target.closest("button")) return;
+        ENG.asset.store.selectedId = layer.id;
+        renderAssetLayerList();
+        syncAssetInspector();
+      });
+      row.querySelector(".btn-vis").addEventListener("click", () => { layer.visible = !layer.visible; renderAssetLayerList(); RND.drawFrameNow(buildRenderStateSnapshot()); });
+      row.querySelector(".btn-up").addEventListener("click", () => {
+        if (i < layers.length - 1) { [layers[i + 1], layers[i]] = [layers[i], layers[i + 1]]; renderAssetLayerList(); RND.drawFrameNow(buildRenderStateSnapshot()); }
+      });
+      row.querySelector(".btn-down").addEventListener("click", () => {
+        if (i > 0) { [layers[i - 1], layers[i]] = [layers[i], layers[i - 1]]; renderAssetLayerList(); RND.drawFrameNow(buildRenderStateSnapshot()); }
+      });
+      row.querySelector(".btn-del").addEventListener("click", () => {
+        ENG.asset.store.layers = layers.filter((l) => l.id !== layer.id);
+        if (ENG.asset.store.selectedId === layer.id) {
+          ENG.asset.store.selectedId = ENG.asset.store.layers.length ? ENG.asset.store.layers[ENG.asset.store.layers.length - 1].id : null;
+        }
+        renderAssetLayerList(); syncAssetInspector(); RND.drawFrameNow(buildRenderStateSnapshot());
+      });
+      assetLayerList.appendChild(row);
+    }
+  }
+
+  function syncAssetInspector() {
+    const l = ENG.asset.getSelected();
+    if (!l) { assetInspector.style.display = "none"; return; }
+    assetInspector.style.display = "flex";
+    inspectorTitle.textContent = `🎛️ ${l.name}`;
+    inpBgRemove.checked = l.bgRemove;
+    bgRemoveControls.style.display = l.bgRemove ? "flex" : "none";
+    inpBgMode.value = l.bgMode; inpBgKeyColor.value = l.bgKeyColor;
+    inpBgTol.value = l.bgTolerance; valBgTol.textContent = l.bgTolerance;
+    inpBgFeather.value = l.bgFeather; valBgFeather.textContent = l.bgFeather;
+
+    $("inpPosX").value = Math.round(l.x); $("valPosX").textContent = `${Math.round(l.x)}%`;
+    $("inpPosY").value = Math.round(l.y); $("valPosY").textContent = `${Math.round(l.y)}%`;
+    $("inpScale").value = Math.round(l.scale); $("valScale").textContent = `${Math.round(l.scale)}%`;
+    $("inpRot").value = Math.round(l.rotation); $("valRot").textContent = `${Math.round(l.rotation)}°`;
+    $("inpOpacity").value = Math.round(l.opacity); $("valOpacity").textContent = `${Math.round(l.opacity)}%`;
+    $("inpAnimIn").value = l.animIn; $("inpInDur").value = l.inDur; $("valInDur").textContent = `${l.inDur}s`;
+    $("inpAnimMain").value = l.animMain; $("inpMainSpeed").value = l.mainSpeed; $("valMainSpeed").textContent = `${l.mainSpeed}x`;
+    $("inpMainAmp").value = l.mainAmp; $("valMainAmp").textContent = `${l.mainAmp}%`;
+    $("inpAnimOut").value = l.animOut; $("inpOutDur").value = l.outDur; $("valOutDur").textContent = `${l.outDur}s`;
+  }
+
+  function refreshBgRemoval() {
+    const l = ENG.asset.getSelected();
+    if (!l) return;
+    l.bgRemove = inpBgRemove.checked;
+    l.bgMode = inpBgMode.value;
+    l.bgKeyColor = inpBgKeyColor.value;
+    l.bgTolerance = parseInt(inpBgTol.value, 10);
+    l.bgFeather = parseInt(inpBgFeather.value, 10);
+    valBgTol.textContent = l.bgTolerance;
+    valBgFeather.textContent = l.bgFeather;
+    bgRemoveControls.style.display = l.bgRemove ? "flex" : "none";
+    ENG.asset.processBgRemoval(l);
+    renderAssetLayerList();
+    RND.drawFrameNow(buildRenderStateSnapshot());
+  }
+
+  [inpBgRemove, inpBgMode, inpBgKeyColor, inpBgTol, inpBgFeather].forEach((el) => {
+    el.addEventListener("input", refreshBgRemoval);
+    el.addEventListener("change", refreshBgRemoval);
+  });
+
+  $("btnAutoPickCorner").addEventListener("click", () => {
+    const l = ENG.asset.getSelected();
+    if (!l || !l.img) return;
+    inpBgKeyColor.value = ENG.asset.sampleCornerColor(l.img);
+    inpBgRemove.checked = true;
+    refreshBgRemoval();
+    showToast(`Warna sudut: ${inpBgKeyColor.value}`);
+  });
+
+  document.querySelectorAll(".bg-key-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      inpBgKeyColor.value = btn.dataset.key;
+      inpBgRemove.checked = true;
+      refreshBgRemoval();
+    });
+  });
+
+  function bindAssetCtrl(id, prop, isFloat, valId, suffix) {
+    const el = $(id);
+    const fn = () => {
+      const l = ENG.asset.getSelected();
+      if (!l) return;
+      const val = isFloat ? parseFloat(el.value) : (el.tagName === "SELECT" ? el.value : parseInt(el.value, 10));
+      l[prop] = val;
+      if (valId) $(valId).textContent = `${val}${suffix}`;
+      if (el.tagName === "SELECT") renderAssetLayerList();
+      RND.drawFrameNow(buildRenderStateSnapshot());
+    };
+    el.addEventListener("input", fn);
+    el.addEventListener("change", fn);
+  }
+  bindAssetCtrl("inpPosX", "x", false, "valPosX", "%");
+  bindAssetCtrl("inpPosY", "y", false, "valPosY", "%");
+  bindAssetCtrl("inpScale", "scale", false, "valScale", "%");
+  bindAssetCtrl("inpRot", "rotation", false, "valRot", "°");
+  bindAssetCtrl("inpOpacity", "opacity", false, "valOpacity", "%");
+  bindAssetCtrl("inpAnimIn", "animIn");
+  bindAssetCtrl("inpInDur", "inDur", true, "valInDur", "s");
+  bindAssetCtrl("inpAnimMain", "animMain");
+  bindAssetCtrl("inpMainSpeed", "mainSpeed", false, "valMainSpeed", "x");
+  bindAssetCtrl("inpMainAmp", "mainAmp", false, "valMainAmp", "%");
+  bindAssetCtrl("inpAnimOut", "animOut");
+  bindAssetCtrl("inpOutDur", "outDur", true, "valOutDur", "s");
+
+  $("btnCenterLayer").addEventListener("click", () => {
+    const l = ENG.asset.getSelected();
+    if (!l) return;
+    l.x = 50; l.y = 50; l.rotation = 0;
+    syncAssetInspector(); RND.drawFrameNow(buildRenderStateSnapshot());
+  });
+
+  let dragging = false;
+  function dragLayer(cx, cy) {
+    const l = ENG.asset.getSelected();
+    if (!l) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    l.x = Math.round(Math.max(0, Math.min(100, ((cx - rect.left) / rect.width) * 100)));
+    l.y = Math.round(Math.max(0, Math.min(100, ((cy - rect.top) / rect.height) * 100)));
+    $("inpPosX").value = l.x; $("valPosX").textContent = `${l.x}%`;
+    $("inpPosY").value = l.y; $("valPosY").textContent = `${l.y}%`;
+    RND.drawFrameNow(buildRenderStateSnapshot());
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    if (appState.mode !== "asset" || RND.isRendering() || !ENG.asset.getSelected()) return;
+    dragging = true; canvas.setPointerCapture(e.pointerId); dragLayer(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("pointermove", (e) => { if (dragging && appState.mode === "asset") dragLayer(e.clientX, e.clientY); });
+  canvas.addEventListener("pointerup", () => { dragging = false; });
+  canvas.addEventListener("pointercancel", () => { dragging = false; });
+
+  // =======================================================================
+  // 5. REAL-TIME MICROSTOCK TREND INTELLIGENCE DASHBOARD
+  // =======================================================================
+  function formatIsoShort(iso) {
+    if (!iso) return "Belum diperiksa";
+    try {
+      return new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return iso; }
+  }
+
+  function applyIdeaToStudio(prod) {
+    appState.categoryId = prod.categoryId || "tech_ai";
+    appState.styleId = prod.styleId || "flat_vector";
+    appState.paletteId = prod.paletteId || "cyber_blue";
+    appState.useCustomCode = false;
+    appState.dur = prod.duration || 10;
+
+    if (prod.hybridCombo) appState.hybridConfig.combo = prod.hybridCombo;
+    if (prod.webglPreset) appState.webglConfig.preset = prod.webglPreset;
+    appState.cssConfig = {
+      preset: prod.cssPreset || "kinetic",
+      title: (prod.cssTitle || prod.videoTitle || "MOTION TREND").slice(0, 24).toUpperCase(),
+      subtitle: (prod.cssSubtitle || prod.categoryId).slice(0, 44),
+      badge: (prod.cssBadge || "TREND IDEA").slice(0, 20).toUpperCase()
+    };
+
+    // Sinkronkan kontrol UI
+    optCategory.value = appState.categoryId;
+    optStyle.value = appState.styleId;
+    optPalette.value = appState.paletteId;
+    optDuration.value = appState.dur;
+    hybridCombo.value = appState.hybridConfig.combo;
+    webglPreset.value = appState.webglConfig.preset;
+    cssPreset.value = appState.cssConfig.preset;
+    cssTitle.value = appState.cssConfig.title;
+    cssSubtitle.value = appState.cssConfig.subtitle;
+    cssBadge.value = appState.cssConfig.badge;
+
+    setMode(prod.engine || "hybrid", { skipSaveDraft: true });
+    RND.restartTime(buildRenderStateSnapshot());
+    switchTab("tabStudio");
+    showToast(`Konfigurasi "${prod.videoTitle}" dimuat ke Studio!`);
+  }
+
+  function applyIdeaToPrompt(item) {
+    const pr = item.production;
+    pEngine.value = pr.engine === "asset" ? "svg" : (pr.engine || "svg");
+    pCategory.value = pr.categoryId || "tech_ai";
+    pStyle.value = pr.styleId || "flat_vector";
+    pPalette.value = pr.paletteId || "cyber_blue";
+    pTheme.value = `${pr.videoTitle} — ${pr.conceptDesc}`;
+    pExtra.value = `Target: ${pr.targetAudience}. Keyword Inggris: ${pr.keywordsEn}. Tanpa merek dagang/logo.`;
+    buildAIPrompt();
+    switchTab("tabPrompt");
+    showToast("Ide dikirim ke Prompt AI!");
+  }
+
+  function renderTrendDashboard() {
+    const st = TRD.state;
+    const nowText = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+    todayDateLabel.textContent = `📅 ${nowText}`;
+    markedCountLabel.textContent = `${st.markedIds.size} Ditandai • ${st.savedIdeas.length} Tersimpan`;
+
+    // Status Data Jujur: Updated / Delayed / Source unavailable
+    if (st.status === "updated") {
+      dataStatusPill.className = "data-status-pill st-updated";
+      dataStatusPill.textContent = "● Updated";
+    } else if (st.status === "delayed") {
+      dataStatusPill.className = "data-status-pill st-delayed";
+      dataStatusPill.textContent = "● Delayed (Cache)";
+    } else {
+      dataStatusPill.className = "data-status-pill st-unavail";
+      dataStatusPill.textContent = "● Source unavailable";
+    }
+
+    lastCheckedLabel.textContent = st.lastCheckedAt
+      ? `Terakhir diperiksa: ${formatIsoShort(st.lastCheckedAt)} (Periode: ${st.period.toUpperCase()})`
+      : `Data live belum diperbarui — tekan "Refresh Research" saat online (Kalender & Evergreen tetap aktif).`;
+
+    sourceStatusGrid.innerHTML = Object.values(st.sources).map((s) => {
+      const cls = s.state === "ok" ? "ok" : (s.state === "err" ? "err" : "");
+      const icon = s.state === "ok" ? "✔" : (s.state === "err" ? "✕" : "•");
+      return `<span class="src-chip ${cls}">${icon} ${s.name}${s.count ? ` (${s.count})` : ""}</span>`;
+    }).join("");
+
+    // Render Filter Results
+    const q = (trendSearchInput.value || "").trim().toLowerCase();
+    const filter = appState.activeTrendFilter;
+    let items = TRD.getAllOpportunities();
+
+    if (filter === "saved") {
+      renderSavedIdeasList();
+      return;
+    }
+
+    items = items.filter((it) => {
+      if (filter === "emerging" && it.group !== "emerging") return false;
+      if (filter === "rising" && it.group !== "rising") return false;
+      if (filter === "viral" && it.group !== "viral") return false;
+      if (filter === "evergreen" && it.group !== "evergreen") return false;
+      if (filter === "seasonal" && it.group !== "seasonal") return false;
+      if (filter === "marked" && !st.markedIds.has(it.id)) return false;
+      if (q) {
+        const hay = `${it.topicName} ${it.categoryName} ${it.sourceName} ${it.production.keywordsEn} ${it.production.videoTitle}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (filter === "seasonal") {
+      items.sort((a, b) => (a.daysUntil || 999) - (b.daysUntil || 999));
+    } else {
+      items.sort((a, b) => b.scores.total - a.scores.total);
+    }
+
+    if (!items.length) {
+      const msg = (filter === "emerging" || filter === "rising" || filter === "viral") && !st.liveItems.length
+        ? `Belum ada data live untuk kelompok ini. Ketuk tombol <strong>🔄 Refresh Research</strong> di atas (pastikan terhubung internet), atau lihat kelompok <strong>Evergreen</strong> / <strong>Seasonal</strong>.`
+        : `Tidak ada topik yang cocok pada filter/pencarian ini.`;
+      trendList.innerHTML = `<div class="info-note" style="text-align:center;">${msg}</div>`;
+      return;
+    }
+
+    trendList.innerHTML = "";
+    items.forEach((it) => {
+      const isMarked = st.markedIds.has(it.id);
+      const pr = it.production;
+      const sc = it.scores;
+      const grpMap = {
+        emerging: { cls: "b-emerging", lbl: "🌱 Emerging" },
+        rising:   { cls: "b-rising",   lbl: "📈 Rising" },
+        viral:    { cls: "b-viral",    lbl: "🔥 Viral Now" },
+        evergreen:{ cls: "b-evergreen",lbl: "♻️ Evergreen" },
+        seasonal: { cls: "b-seasonal", lbl: it.daysUntil <= 30 ? `📅 H-${it.daysUntil}` : `🎯 H-${it.daysUntil}` }
+      };
+      const gInfo = grpMap[it.group] || grpMap.rising;
+      const engLabel = (CFG.ENGINES[pr.engine] || CFG.ENGINES.svg).name;
+      const styleLabel = CFG.getStyle(pr.styleId).name;
+      const palLabel = CFG.getPalette(pr.paletteId).name;
+
+      const card = document.createElement("div");
+      card.className = "trend-card" + (isMarked ? " marked" : "");
+      card.innerHTML = `
+        <div class="trend-head">
+          <div>
+            <div class="trend-title"></div>
+            <div class="trend-meta"></div>
+          </div>
+          <span class="badge-chip ${gInfo.cls}">${gInfo.lbl}</span>
+        </div>
+
+        <div class="priority-bar"></div>
+
+        <div class="score-box">
+          <div class="score-head">
+            <span>Skor Peluang (Estimasi Internal)</span>
+            <span style="color:var(--accent);">${sc.total} / 100</span>
+          </div>
+          <div class="score-bar-track"><div class="score-bar-fill" style="width:${sc.total}%"></div></div>
+          <div class="score-metrics">
+            <span>Search: <b>${sc.searchInterest}</b></span>
+            <span>Velocity: <b>${sc.trendVelocity}</b></span>
+            <span>Komersial: <b>${sc.commercialRelevance}</b></span>
+            <span>Visual: <b>${sc.visualPotential}</b></span>
+            <span>Kompetisi: <b>${sc.competitionLevel}</b></span>
+            <span>Evergreen: <b>${sc.evergreenPotential}</b></span>
+            <span>Timing: <b>${sc.timingOpportunity}</b></span>
+            <span>Keyakinan: <b>${it.isLive ? "API Live" : "Kalender"}</b></span>
+          </div>
+          <div style="font-size:10px; color:var(--text-muted); line-height:1.35;">${sc.explanation}</div>
+        </div>
+
+        <div class="trend-tip"></div>
+        <div class="trend-kw"></div>
+
+        <div style="font-size:10.5px; color:#cbd5e1; line-height:1.45;">
+          <strong>Rekomendasi Produksi:</strong> <span class="rec-title"></span><br>
+          <span style="color:var(--text-muted);">Engine: <b>${engLabel}</b> • Gaya: <b>${styleLabel}</b> • Palet: <b>${palLabel}</b> • ${pr.ratio} (${pr.duration}s)</span>
+        </div>
+
+        <div class="idea-pills"></div>
+
+        <div class="btn-row">
+          <button class="btn btn-xs btn-primary btn-make-anim">🎬 Buat Animasi</button>
+          <button class="btn btn-xs btn-purple btn-make-prompt">⚡ Buat Prompt</button>
+          <button class="btn btn-xs btn-save-idea">💾 Simpan Ide</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-xs ${isMarked ? "btn-success" : ""} btn-mark">${isMarked ? "✅ Terpakai" : "☑ Mark"}</button>
+          <button class="btn btn-xs btn-copy-kw">📋 Copy KW</button>
+          <a class="btn btn-xs" href="${it.sourceUrl}" target="_blank" rel="noopener">🔗 Lihat Sumber</a>
+          <button class="btn btn-xs btn-similar">🔎 Ide Serupa</button>
+        </div>
+      `;
+
+      card.querySelector(".trend-title").textContent = it.topicName;
+      card.querySelector(".trend-meta").textContent = `${it.categoryName} • ${it.sourceName} • Pub: ${formatIsoShort(it.publishedAt)} • Cek: ${formatIsoShort(it.checkedAt)}`;
+      card.querySelector(".priority-bar").textContent = `Prioritas: ${it.priority.label} — ${it.priority.reason}`;
+      card.querySelector(".trend-tip").textContent = `${it.trendIndicator}. ${pr.conceptDesc}`;
+      card.querySelector(".trend-kw").textContent = `EN Keywords: ${pr.keywordsEn}`;
+      card.querySelector(".rec-title").textContent = pr.videoTitle;
+
+      const pillsWrap = card.querySelector(".idea-pills");
+      (pr.subIdeas || []).slice(0, 4).forEach((si) => {
+        const sp = document.createElement("span");
+        sp.className = "idea-pill";
+        sp.textContent = si;
+        pillsWrap.appendChild(sp);
+      });
+
+      card.querySelector(".btn-make-anim").addEventListener("click", () => applyIdeaToStudio(pr));
+      card.querySelector(".btn-make-prompt").addEventListener("click", () => applyIdeaToPrompt(it));
+      card.querySelector(".btn-save-idea").addEventListener("click", () => {
+        const ok = TRD.saveIdea(it);
+        renderTrendDashboard();
+        showToast(ok ? "Ide disimpan ke daftar!" : "Ide ini sudah tersimpan.");
+      });
+      card.querySelector(".btn-mark").addEventListener("click", () => {
+        const marked = TRD.toggleMark(it.id);
+        renderTrendDashboard();
+        showToast(marked ? "Ditandai terpakai!" : "Tanda dihapus");
+      });
+      card.querySelector(".btn-copy-kw").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(pr.keywordsEn); } catch (e) {}
+        showToast("Keyword Inggris disalin!");
+      });
+      card.querySelector(".btn-similar").addEventListener("click", () => {
+        const sim = TRD.findSimilarIdeas(it);
+        const links = TRD.getExternalVerificationLinks(pr.keywordsEn);
+        pillsWrap.innerHTML = "";
+        sim.forEach((txt) => {
+          const b = document.createElement("button");
+          b.className = "idea-pill";
+          b.style.cursor = "pointer";
+          b.textContent = `▶ ${txt}`;
+          b.addEventListener("click", () => applyIdeaToStudio({ ...pr, videoTitle: txt, cssTitle: txt.slice(0, 22).toUpperCase() }));
+          pillsWrap.appendChild(b);
+        });
+        links.slice(0, 4).forEach((lk) => {
+          const a = document.createElement("a");
+          a.className = "idea-pill";
+          a.style.color = "var(--accent)";
+          a.style.textDecoration = "none";
+          a.href = lk.url; a.target = "_blank"; a.rel = "noopener";
+          a.textContent = `↗ ${lk.name}`;
+          pillsWrap.appendChild(a);
+        });
+        showToast("Ide serupa & link verifikasi ditampilkan!");
+      });
+
+      trendList.appendChild(card);
+    });
+  }
+
+  function renderSavedIdeasList() {
+    const saved = TRD.state.savedIdeas;
+    if (!saved.length) {
+      trendList.innerHTML = `<div class="info-note" style="text-align:center;">Belum ada ide tersimpan. Ketuk <strong>💾 Simpan Ide</strong> pada kartu tren mana pun.</div>`;
+      return;
+    }
+    trendList.innerHTML = "";
+    saved.forEach((s) => {
+      const card = document.createElement("div");
+      card.className = "trend-card";
+      card.innerHTML = `
+        <div class="trend-head">
+          <div>
+            <div class="trend-title"></div>
+            <div class="trend-meta"></div>
+          </div>
+          <span class="badge-chip b-evergreen">💾 Tersimpan</span>
+        </div>
+        <div class="trend-kw"></div>
+        <div class="btn-row">
+          <button class="btn btn-xs btn-primary btn-open-st">🎬 Buat Animasi</button>
+          <a class="btn btn-xs" href="${s.sourceUrl || "#"}" target="_blank" rel="noopener">🔗 Sumber</a>
+          <button class="btn btn-xs btn-danger btn-del-idea">✕ Hapus</button>
+        </div>
+      `;
+      card.querySelector(".trend-title").textContent = s.production.videoTitle;
+      card.querySelector(".trend-meta").textContent = `${s.categoryName} • Disimpan: ${formatIsoShort(s.savedAt)}`;
+      card.querySelector(".trend-kw").textContent = s.production.keywordsEn;
+      card.querySelector(".btn-open-st").addEventListener("click", () => applyIdeaToStudio(s.production));
+      card.querySelector(".btn-del-idea").addEventListener("click", () => {
+        TRD.removeSavedIdea(s.id);
+        renderTrendDashboard();
+        showToast("Ide dihapus");
+      });
+      trendList.appendChild(card);
+    });
+  }
+
+  btnRefreshResearch.addEventListener("click", async () => {
+    btnRefreshResearch.disabled = true;
+    btnRefreshResearch.textContent = "⏳ Mengambil data...";
+    try {
+      await TRD.refreshResearch(optTrendPeriod.value);
+      renderTrendDashboard();
+      const total = TRD.state.liveItems.length;
+      showToast(total ? `${total} peluang tren aktual diperbarui!` : "Sumber tidak terjangkau; menampilkan cache/kalender.");
+    } finally {
+      btnRefreshResearch.disabled = false;
+      btnRefreshResearch.textContent = "🔄 Refresh Research";
+    }
+  });
+
+  optTrendPeriod.addEventListener("change", () => {
+    TRD.state.period = optTrendPeriod.value;
+    btnRefreshResearch.click();
+  });
+
+  document.querySelectorAll(".pill-btn[data-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".pill-btn[data-filter]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      appState.activeTrendFilter = btn.dataset.filter;
+      renderTrendDashboard();
+    });
+  });
+
+  trendSearchInput.addEventListener("input", renderTrendDashboard);
+
+  $("btnAddCustomTrend").addEventListener("click", () => {
+    const t = customTitleInp.value.trim(), k = customKwInp.value.trim();
+    if (!t || !k) { showToast("Isi judul & keyword dulu!"); return; }
+    TRD.addCustomKeyword(t, k, customCatInp.value);
+    customTitleInp.value = ""; customKwInp.value = "";
+    appState.activeTrendFilter = "evergreen";
+    document.querySelectorAll(".pill-btn[data-filter]").forEach((b) => b.classList.toggle("active", b.dataset.filter === "evergreen"));
+    renderTrendDashboard();
+    showToast("Keyword pribadi ditambahkan!");
+  });
+
+  // =======================================================================
+  // 6. PROMPT AI GENERATOR (5 ENGINE + 14 STYLE + 14 PALETTE + 15 CAT)
+  // =======================================================================
+  function buildAIPrompt() {
+    const eng = CFG.ENGINES[pEngine.value] || CFG.ENGINES.svg;
+    const cat = CFG.getCategory(pCategory.value);
+    const st = CFG.getStyle(pStyle.value);
+    const pal = CFG.getPalette(pPalette.value);
+    const theme = pTheme.value.trim() || cat.ideas[0];
+    const extra = pExtra.value.trim();
+    const dims = RND.getTargetDimensions();
+
+    let contract = "";
+    if (eng.id === "svg") {
+      contract = `1. Kembalikan HANYA isi JavaScript yang diakhiri: return \`<svg xmlns="http://www.w3.org/2000/svg" width="\${w}" height="\${h}" viewBox="0 0 \${w} \${h}">...</svg>\`;\n2. Variabel otomatis tersedia: w, h, t, progress (0..1), palette (bg, primary, secondary, accent, support), style, rng.`;
+    } else if (eng.id === "canvas") {
+      contract = `1. Kembalikan HANYA isi JavaScript untuk menggambar 1 frame Canvas 2D (tanpa <html>/<script>/requestAnimationFrame).\n2. Variabel otomatis tersedia: ctx, w, h, t, progress (0..1), palette, style, rng.`;
+    } else {
+      contract = `1. Jelaskan konsep komposisi ${eng.name} (${eng.desc}) sekaligus berikan kode JavaScript Canvas/SVG pendukung yang kompatibel dengan Motion Studio v7.0 (variabel ctx, w, h, t, progress, palette).`;
+    }
+
+    promptOutput.value = `Buatkan animasi microstock komersial berstandar tinggi untuk Motion Studio v7.0.
+
+SPESIFIKASI PRODUKSI:
+- Animation Engine: ${eng.name}
+- Kategori Microstock: ${cat.name}
+- Tema & Konsep: ${theme}
+- Gaya Visual: ${st.name} (${st.traits})
+- Palet Warna (${pal.name}): ${pal.promptDesc}
+- Output Target: ${dims.w}×${dims.h}, ${appState.fps} FPS, Durasi ${appState.dur} detik, Seamless Loop${extra ? `\n- Catatan Tambahan: ${extra}` : ""}
+
+ATURAN TEKNIS WAJIB:
+${contract}
+3. Wajib SEAMLESS LOOP sempurna menggunakan Math.sin(progress * Math.PI * 2) / Math.cos(progress * Math.PI * 2).
+4. Hindari elemen berhak cipta, logo merek nyata, atau filter blur berat agar mulus di smartphone Android.
+5. Gunakan komposisi bersih yang siap dijual di Adobe Stock, Pond5, Freepik, atau Vecteezy.`;
+  }
+
+  [pEngine, pCategory, pStyle, pPalette].forEach((el) => el.addEventListener("change", buildAIPrompt));
+  $("btnBuildPrompt").addEventListener("click", () => { buildAIPrompt(); showToast("Prompt diperbarui!"); });
+  $("btnCopyPrompt").addEventListener("click", async () => {
+    buildAIPrompt();
+    try { await navigator.clipboard.writeText(promptOutput.value); } catch (e) { promptOutput.select(); document.execCommand("copy"); }
+    showToast("Prompt disalin!");
+  });
+
+  // =======================================================================
+  // 7. SETTING, RENDER, SEED BATCH & BULK FILE RENDER
+  // =======================================================================
+  function updateSummaryAndWarnings() {
+    const resInfo = RND.applyResolution(appState.resPreset, appState.previewQual, false);
+    const fmt = RND.getFormatInfo();
+    const cap = RND.checkDeviceCapability(appState.resPreset, appState.fps, appState.mode);
+    const mbps = Math.round(appState.bitrate / 1000000);
+
+    sumDim.textContent = `${(CFG.ENGINES[appState.mode] || {}).short} • ${resInfo.targetWidth}×${resInfo.targetHeight}`;
+    sumTime.textContent = `${appState.dur}s • ${appState.fps} FPS • ${appState.speed}x`;
+    sumFormat.textContent = fmt.label;
+    sumBitrate.textContent = `${mbps} Mbps • Seed #${appState.seed}`;
+
+    [deviceWarningBox, renderWarningBox].forEach((box) => {
+      if (cap.message) {
+        box.style.display = "block";
+        box.textContent = (cap.level === "danger" ? "⛔ " : "⚠️ ") + cap.message;
+      } else {
+        box.style.display = "none";
+      }
+    });
+    RND.drawFrameNow(buildRenderStateSnapshot());
+  }
+
+  function syncSettingsFromUI() {
+    appState.resPreset = optResPreset.value;
+    appState.dur = Math.max(5, Math.min(60, parseInt(optDuration.value, 10) || 10));
+    appState.fps = parseInt(optFps.value, 10) || 30;
+    appState.previewQual = optPreviewQual.value;
+    appState.speed = parseFloat(optSpeed.value) || 1;
+    valSpeed.textContent = `${appState.speed}x`;
+    appState.seed = parseInt(optSeed.value, 10) || 1337;
+    appState.seamless = optSeamless.checked;
+    appState.bgOpt = { mode: optBgMode.value, color: optBgColor.value };
+    appState.bitrate = parseInt(optBitrate.value, 10) || 16000000;
+    appState.grain = parseInt(optGrain.value, 10) || 0;
+    grainLabel.textContent = `${appState.grain}%`;
+    updateSummaryAndWarnings();
+    saveAutoState();
+  }
+
+  [optResPreset, optDuration, optFps, optPreviewQual, optSpeed, optSeed, optSeamless, optBgMode, optBgColor, optBitrate, optGrain].forEach((el) => {
+    el.addEventListener("input", syncSettingsFromUI);
+    el.addEventListener("change", syncSettingsFromUI);
+  });
+
+  function rollNewSeed() {
+    appState.seed = Math.floor(1000 + Math.random() * 89999);
+    optSeed.value = appState.seed;
+    updateSummaryAndWarnings();
+    saveAutoState();
+    showToast(`Seed diacak: #${appState.seed}`);
+  }
+  $("btnRollSeed").addEventListener("click", rollNewSeed);
+  btnRandomSeedQuick.addEventListener("click", rollNewSeed);
+
+  function setRenderBusyUI(busy) {
+    statusBadge.textContent = busy ? "● Merekam" : (RND.isPlaying() ? "Berjalan" : "Jeda");
+    statusBadge.classList.toggle("recording", busy);
+    btnStartRender.disabled = busy;
+    btnStartSeedBatch.disabled = busy;
+    btnStartBulk.disabled = busy || !appState.bulkQueue.length;
+    btnCancelRender.style.display = busy ? "inline-flex" : "none";
+    btnPlayPause.disabled = busy;
+  }
+
+  async function runSingleRender(prefixOverride) {
+    if (appState.mode === "asset" && !ENG.asset.store.layers.length) {
+      alert("Upload minimal 1 gambar di tab Studio (Aset PNG) terlebih dahulu.");
+      return { ok: false };
+    }
+    if ((appState.mode === "canvas" || appState.mode === "svg") && appState.useCustomCode && !compileActiveCustomCode()) {
+      alert("Kode kustom masih error. Periksa tab Studio.");
+      return { ok: false };
+    }
+
+    setRenderBusyUI(true);
+    resultBox.style.display = "none";
+    appState.lastRenderedFile = null;
+    btnShareVideo.style.display = "none";
+
+    const res = await RND.renderVideoAsync({
+      presetId: appState.resPreset,
+      fps: appState.fps,
+      bitrate: appState.bitrate,
+      dur: appState.dur,
+      filePrefix: prefixOverride || `ms7-${appState.mode}-${appState.styleId}-s${appState.seed}`,
+      onProgress: (pct) => {
+        progressBar.style.width = `${pct}%`;
+        progressText.textContent = `Merekam ${appState.mode.toUpperCase()}... ${pct}%`;
+      }
+    });
+
+    setRenderBusyUI(false);
+
+    if (!res.ok) {
+      progressBar.style.width = "0%";
+      progressText.textContent = res.cancelled ? "Render dibatalkan." : (res.reason || "Gagal merekam.");
+      if (!res.cancelled && res.reason) alert(res.reason);
+      return res;
+    }
+
+    resultTitle.textContent = `✅ Selesai! (${res.sizeMB} MB • ${res.formatLabel})`;
+    resultVideo.src = res.url;
+    downloadBtn.href = res.url;
+    downloadBtn.download = res.fileName;
+    resultBox.style.display = "flex";
+    progressText.textContent = "Selesai! Video siap diunduh (100%)";
+
+    if (res.fileObj && navigator.canShare && navigator.canShare({ files: [res.fileObj] })) {
+      appState.lastRenderedFile = res.fileObj;
+      btnShareVideo.style.display = "inline-flex";
+    }
+    downloadBtn.click();
+    return res;
+  }
+
+  btnStartRender.addEventListener("click", () => runSingleRender());
+  btnCancelRender.addEventListener("click", () => RND.cancelRender());
+  btnShareVideo.addEventListener("click", async () => {
+    if (!appState.lastRenderedFile) return;
+    try { await navigator.share({ files: [appState.lastRenderedFile], title: "Hasil Motion Studio v7.0" }); } catch (e) {}
+  });
+
+  // BATCH VARIASI SEED (OTOMATIS RENDER N VARIASI BERBEDA)
+  btnStartSeedBatch.addEventListener("click", async () => {
+    const count = Math.max(2, Math.min(5, parseInt(optBatchCount.value, 10) || 3));
+    RND.setBatchRunning(true);
+    for (let i = 1; i <= count; i++) {
+      if (RND.isBatchAborted()) break;
+      appState.seed = Math.floor(1000 + Math.random() * 89999);
+      optSeed.value = appState.seed;
+      progressText.textContent = `Batch Variasi ${i}/${count} (Seed #${appState.seed})...`;
+      const r = await runSingleRender(`batch-${i}-${appState.mode}-seed${appState.seed}`);
+      if (!r.ok) break;
+      await new Promise((done) => setTimeout(done, 700));
+    }
+    RND.setBatchRunning(false);
+    showToast("Batch Variasi Seed selesai!");
+  });
+
+  // BULK FILE RENDER (.TXT / .JS / .SVG)
+  function renderBulkList() {
+    bulkList.innerHTML = "";
+    appState.bulkQueue.forEach((it) => {
+      const row = document.createElement("div");
+      row.className = "bulk-item";
+      const cls = it.status === "Selesai" ? "done" : (it.status === "Merekam" ? "active" : (it.status === "Error" ? "err" : ""));
+      row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:68%;"></span><span class="bulk-status ${cls}">${it.status}</span>`;
+      row.firstElementChild.textContent = `[${it.mode.toUpperCase()}] ${it.name}`;
+      bulkList.appendChild(row);
+    });
+    btnStartBulk.textContent = `🚀 Mulai Antrean (${appState.bulkQueue.length})`;
+    btnStartBulk.disabled = !appState.bulkQueue.length || RND.isRendering();
+  }
+
+  bulkFileInput.addEventListener("change", async (e) => {
+    appState.bulkQueue = [];
+    for (const f of Array.from(e.target.files || [])) {
+      const text = await f.text();
+      appState.bulkQueue.push({
+        name: f.name.replace(/\.(txt|js|svg)$/i, ""),
+        mode: (/\.svg$/i.test(f.name) || /<svg\b/i.test(text)) ? "svg" : "canvas",
+        code: text,
+        status: "Menunggu"
+      });
+    }
+    renderBulkList();
+  });
+
+  btnClearBulk.addEventListener("click", () => {
+    if (RND.isBatchRunning()) return;
+    appState.bulkQueue = []; bulkFileInput.value = ""; renderBulkList();
+  });
+
+  btnStartBulk.addEventListener("click", async () => {
+    if (!appState.bulkQueue.length) return;
+    RND.setBatchRunning(true);
+    for (let i = 0; i < appState.bulkQueue.length; i++) {
+      if (RND.isBatchAborted()) break;
+      const item = appState.bulkQueue[i];
+      item.status = "Merekam"; renderBulkList();
+      codeInput.value = item.code;
+      appState.useCustomCode = true;
+      setMode(item.mode, { skipSaveDraft: true, keepCodeInput: true });
+      if (!compileActiveCustomCode()) { item.status = "Error"; renderBulkList(); continue; }
+      const r = await runSingleRender(item.name);
+      item.status = r.ok ? "Selesai" : "Error"; renderBulkList();
+      await new Promise((done) => setTimeout(done, 700));
+    }
+    RND.setBatchRunning(false);
+    showToast("Antrean Bulk selesai!");
+  });
+
+  // =======================================================================
+  // 8. SAVE / LOAD PROJECTS & BACKUP / RESTORE JSON
+  // =======================================================================
+  function saveAutoState() {
+    try { localStorage.setItem(KEY_AUTO, JSON.stringify(appState)); } catch (e) {}
+  }
+
+  function loadAutoState() {
+    try {
+      const raw = localStorage.getItem(KEY_AUTO);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.mode && CFG.ENGINES[d.mode]) appState.mode = d.mode === "asset" ? "canvas" : d.mode;
+      if (d.categoryId && CFG.CATEGORIES[d.categoryId]) appState.categoryId = d.categoryId;
+      if (d.styleId && CFG.STYLES[d.styleId]) appState.styleId = d.styleId;
+      if (d.paletteId && CFG.PALETTES[d.paletteId]) appState.paletteId = d.paletteId;
+      if (typeof d.useCustomCode === "boolean") appState.useCustomCode = d.useCustomCode;
+      if (d.drafts) appState.drafts = { ...appState.drafts, ...d.drafts };
+      if (d.seed) appState.seed = d.seed;
+      if (d.speed) appState.speed = d.speed;
+      if (typeof d.seamless === "boolean") appState.seamless = d.seamless;
+      if (d.dur) appState.dur = d.dur;
+      if (d.fps) appState.fps = d.fps;
+      if (d.resPreset && RND.RESOLUTION_PRESETS[d.resPreset]) appState.resPreset = d.resPreset;
+      if (d.previewQual) appState.previewQual = d.previewQual;
+      if (d.bitrate) appState.bitrate = d.bitrate;
+      if (d.grain !== undefined) appState.grain = d.grain;
+      if (d.bgOpt) appState.bgOpt = d.bgOpt;
+      if (d.cssConfig) appState.cssConfig = { ...appState.cssConfig, ...d.cssConfig };
+      if (d.webglConfig) appState.webglConfig = { ...appState.webglConfig, ...d.webglConfig };
+      if (d.hybridConfig) appState.hybridConfig = { ...appState.hybridConfig, ...d.hybridConfig };
+    } catch (e) {}
+  }
+
+  function getProjects() { try { return JSON.parse(localStorage.getItem(KEY_PROJ) || "[]"); } catch (e) { return []; } }
+
+  function renderProjectList() {
+    const list = getProjects();
+    if (!list.length) {
+      projectList.innerHTML = `<div style="font-size:11px; color:var(--text-muted); text-align:center; padding:8px;">Belum ada proyek tersimpan.</div>`;
+      return;
+    }
+    projectList.innerHTML = "";
+    list.forEach((p) => {
+      const pm = p.mode || "canvas";
+      const row = document.createElement("div");
+      row.className = "project-item";
+      row.innerHTML = `
+        <div class="project-meta">
+          <div class="project-name"><span class="mini-tag ${pm !== "canvas" ? pm : ""}">${pm.toUpperCase()}</span><span class="pt" style="overflow:hidden; text-overflow:ellipsis;"></span></div>
+          <div class="project-date"></div>
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button class="btn btn-primary btn-xs btn-open">Buka</button>
+          <button class="btn btn-danger btn-xs btn-del">✕</button>
+        </div>
+      `;
+      row.querySelector(".pt").textContent = p.name;
+      row.querySelector(".project-date").textContent = p.date || "";
+      row.querySelector(".btn-open").addEventListener("click", () => {
+        if (p.styleId && CFG.STYLES[p.styleId]) { appState.styleId = p.styleId; optStyle.value = p.styleId; }
+        if (p.paletteId && CFG.PALETTES[p.paletteId]) { appState.paletteId = p.paletteId; optPalette.value = p.paletteId; }
+        if (p.seed) { appState.seed = p.seed; optSeed.value = p.seed; }
+        if (p.cssConfig) { appState.cssConfig = p.cssConfig; cssPreset.value = p.cssConfig.preset; cssTitle.value = p.cssConfig.title; cssSubtitle.value = p.cssConfig.subtitle; cssBadge.value = p.cssConfig.badge; }
+        if (p.webglConfig) { appState.webglConfig = p.webglConfig; webglPreset.value = p.webglConfig.preset; webglWireframe.checked = Boolean(p.webglConfig.wireframe); }
+        if (p.hybridConfig) { appState.hybridConfig = p.hybridConfig; hybridCombo.value = p.hybridConfig.combo; }
+        if (p.code) {
+          codeInput.value = p.code;
+          appState.useCustomCode = true;
+        } else {
+          appState.useCustomCode = false;
+        }
+        setMode(pm, { skipSaveDraft: true, keepCodeInput: Boolean(p.code) });
+        showToast(`Membuka "${p.name}"`);
+      });
+      row.querySelector(".btn-del").addEventListener("click", () => {
+        try { localStorage.setItem(KEY_PROJ, JSON.stringify(getProjects().filter((x) => x.id !== p.id))); } catch (e) {}
+        renderProjectList();
+      });
+      projectList.appendChild(row);
+    });
+  }
+
+  $("btnSaveProject").addEventListener("click", () => {
+    const name = projectNameInput.value.trim() || `${appState.mode.toUpperCase()} ${new Date().toLocaleTimeString("id-ID")}`;
+    const list = getProjects();
+    list.unshift({
+      id: Date.now(),
+      name,
+      mode: appState.mode === "asset" ? "canvas" : appState.mode,
+      styleId: appState.styleId,
+      paletteId: appState.paletteId,
+      seed: appState.seed,
+      cssConfig: { ...appState.cssConfig },
+      webglConfig: { ...appState.webglConfig },
+      hybridConfig: { ...appState.hybridConfig },
+      code: appState.useCustomCode ? ENG.cleanCodeFromAI(codeInput.value) : "",
+      date: new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+    });
+    try {
+      localStorage.setItem(KEY_PROJ, JSON.stringify(list.slice(0, 60)));
+      projectNameInput.value = "";
+      renderProjectList();
+      showToast(`"${name}" tersimpan!`);
+    } catch (e) {
+      alert("Penyimpanan browser penuh. Backup ke JSON lalu hapus proyek lama.");
+    }
+  });
+
+  $("btnBackupJson").addEventListener("click", () => {
+    const payload = {
+      app: "Motion Studio", version: "7.0", exportedAt: new Date().toISOString(),
+      projects: getProjects(),
+      markedKeywords: Array.from(TRD.state.markedIds),
+      customKeywords: TRD.state.customTrends,
+      savedIdeas: TRD.state.savedIdeas
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `motion-studio-v7-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Backup JSON v7.0 diunduh!");
+  });
+
+  $("btnRestoreJson").addEventListener("click", () => importJsonInput.click());
+  importJsonInput.addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.projects) ? parsed.projects : []);
+      const cur = getProjects();
+      const ids = new Set(cur.map((x) => x.id));
+      let added = 0;
+      incoming.forEach((p, idx) => {
+        if (p && p.name) {
+          const nid = ids.has(p.id) ? (Date.now() + idx) : (p.id || Date.now() + idx);
+          cur.unshift({ ...p, id: nid });
+          added++;
+        }
+      });
+      localStorage.setItem(KEY_PROJ, JSON.stringify(cur.slice(0, 60)));
+      if (Array.isArray(parsed.markedKeywords)) parsed.markedKeywords.forEach((id) => TRD.state.markedIds.add(id));
+      if (Array.isArray(parsed.savedIdeas)) {
+        const sIds = new Set(TRD.state.savedIdeas.map((s) => s.id));
+        parsed.savedIdeas.forEach((s) => { if (s && !sIds.has(s.id)) TRD.state.savedIdeas.push(s); });
+      }
+      TRD.saveLocalData();
+      renderProjectList();
+      renderTrendDashboard();
+      showToast(`Restore berhasil (+${added} proyek)!`);
+    } catch (err) {
+      alert("Gagal Restore JSON: " + err.message);
+    } finally {
+      importJsonInput.value = "";
+    }
+  });
+
+  // PLAYER BUTTONS
+  btnPlayPause.addEventListener("click", () => {
+    const next = !RND.isPlaying();
+    RND.setPlaying(next);
+    btnPlayPause.textContent = next ? "⏸ Pause" : "▶ Play";
+    statusBadge.textContent = next ? "Berjalan" : "Jeda";
+  });
+
+  btnRestart.addEventListener("click", () => RND.restartTime(buildRenderStateSnapshot()));
+
+  // =======================================================================
+  // 9. BOOTSTRAP APLIKASI v7.0
+  // =======================================================================
+  initDropdowns();
+  loadAutoState();
+
+  // Sinkronkan UI awal dari state tersimpan
+  optCategory.value = appState.categoryId;
+  optStyle.value = appState.styleId;
+  optPalette.value = appState.paletteId;
+  optResPreset.value = appState.resPreset;
+  optDuration.value = appState.dur;
+  optFps.value = appState.fps;
+  optPreviewQual.value = appState.previewQual;
+  optSpeed.value = appState.speed; valSpeed.textContent = `${appState.speed}x`;
+  optSeed.value = appState.seed;
+  optSeamless.checked = appState.seamless;
+  optBgMode.value = appState.bgOpt.mode;
+  optBgColor.value = appState.bgOpt.color;
+  optBitrate.value = appState.bitrate;
+  optGrain.value = appState.grain; grainLabel.textContent = `${appState.grain}%`;
+
+  cssPreset.value = appState.cssConfig.preset;
+  cssTitle.value = appState.cssConfig.title;
+  cssSubtitle.value = appState.cssConfig.subtitle;
+  cssBadge.value = appState.cssConfig.badge;
+  webglPreset.value = appState.webglConfig.preset;
+  webglWireframe.checked = Boolean(appState.webglConfig.wireframe);
+  hybridCombo.value = appState.hybridConfig.combo;
+  codeInput.value = appState.drafts[appState.mode] || ENG.getSampleCode("canvas");
+
+  RND.init(canvas, {
+    getState: buildRenderStateSnapshot,
+    onTick: (cur, dur) => {
+      timeDisplay.textContent = `${cur.toFixed(1)}s / ${dur.toFixed(1)}s`;
+      const err = ENG.getLastError();
+      if (err) {
+        showCodeError(err);
+        ENG.clearLastError();
+      }
+    }
+  });
+
+  setMode(appState.mode, { skipSaveDraft: true, keepCodeInput: true });
+  renderProjectList();
+  renderTrendDashboard();
+  buildAIPrompt();
+
+  // Muat sinyal riset real-time secara otomatis di latar belakang saat pertama kali dibuka online
+  if (navigator.onLine) {
+    TRD.refreshResearch(appState.period).then(() => renderTrendDashboard());
+  }
+})();
+  
