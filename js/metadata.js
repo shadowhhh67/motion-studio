@@ -540,6 +540,61 @@ FORMAT JAWABAN WAJIB:
 
   // Bootstrap Awal
   initAdobeCategories();
+    // Pemulihan otomatis antrean CSV lama dari v6.0 di localStorage
+  function recoverOldV6Queue() {
+    const skipKeys = new Set([
+      KEY_QUEUE, "ms_v2_projects", "ms_v5_marked", "ms_v5_custom_trends",
+      "ms_v7_saved_ideas", "ms_v7_live_cache", "ms_v7_autosave",
+      "ms_v5_autosave", "ms_v4_autosave", "ms_v3_autosave", "ms_v2_autosave"
+    ]);
+    const current = loadQueue();
+    const existingNames = new Set(current.map((x) => x.filename));
+    let recovered = 0;
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || skipKeys.has(k)) continue;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k));
+        const arr = Array.isArray(parsed)
+          ? parsed
+          : (parsed && (parsed.queue || parsed.items || parsed.list || parsed.data));
+        if (!Array.isArray(arr) || !arr.length) continue;
+
+        arr.forEach((it) => {
+          if (!it || typeof it !== "object" || it.code || it.production) return;
+          const fname = String(
+            it.filename || it.fileName || it.file ||
+            (typeof it.name === "string" && /\.(mp4|webm|mov)$/i.test(it.name) ? it.name : "")
+          ).trim();
+          const hasMeta = Boolean(it.title || it.judul || it.keywords || it.tags || it.description || it.desc);
+          if (!fname || !hasMeta || existingNames.has(fname)) return;
+
+          const rawKw = Array.isArray(it.keywords || it.tags)
+            ? (it.keywords || it.tags).join(", ")
+            : String(it.keywords || it.tags || it.keyword || "");
+
+          current.push({
+            filename: fname,
+            title: String(it.title || it.judul || "").trim().slice(0, 200),
+            description: String(it.description || it.desc || it.deskripsi || "").trim(),
+            keywords: parseKeywords(rawKw).join(", "),
+            category: parseInt(String(it.category || it.cat || it.categoryId || 8), 10) || 8,
+            releases: String(it.releases || "")
+          });
+          existingNames.add(fname);
+          recovered++;
+        });
+      } catch (e) {}
+    }
+
+    if (recovered > 0) {
+      saveQueue(current);
+      showToast(`${recovered} antrean CSV dari v6.0 berhasil dipulihkan!`);
+    }
+  }
+  recoverOldV6Queue();
+  
   renderQueue();
   updateCounters();
 
