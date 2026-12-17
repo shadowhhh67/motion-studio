@@ -1391,16 +1391,21 @@ ${contract}
     }
   });
 
-    // PLAYER BUTTONS
+   // PLAYER BUTTONS
   if (btnPlayPause) {
-    btnPlayPause.addEventListener("click", (e) => {
+    btnPlayPause.onclick = function (e) {
       e.preventDefault();
-      if (RND.isRendering && RND.isRendering()) return;
-      const next = !(typeof RND.isPlaying === "function" ? RND.isPlaying() : true);
-      if (typeof RND.setPlaying === "function") RND.setPlaying(next);
-      btnPlayPause.textContent = next ? "⏸ Pause" : "▶ Play";
-      statusBadge.textContent = next ? "Berjalan" : "Jeda";
-    });
+      try {
+        if (RND.isRendering && RND.isRendering()) return;
+        const next = !RND.isPlaying();
+        RND.setPlaying(next);
+        btnPlayPause.textContent = next ? "⏸ Pause" : "▶ Play";
+        statusBadge.textContent = next ? "Berjalan" : "Jeda";
+        showToast(next ? "Animasi dilanjutkan" : "Animasi dijeda");
+      } catch (err) {
+        alert("Error Pause: " + err.message);
+      }
+    };
   }
 
   btnRestart.addEventListener("click", () => RND.restartTime(buildRenderStateSnapshot()));
