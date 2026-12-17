@@ -1391,13 +1391,17 @@ ${contract}
     }
   });
 
-  // PLAYER BUTTONS
-  btnPlayPause.addEventListener("click", () => {
-    const next = !RND.isPlaying();
-    RND.setPlaying(next);
-    btnPlayPause.textContent = next ? "⏸ Pause" : "▶ Play";
-    statusBadge.textContent = next ? "Berjalan" : "Jeda";
-  });
+    // PLAYER BUTTONS
+  if (btnPlayPause) {
+    btnPlayPause.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (RND.isRendering && RND.isRendering()) return;
+      const next = !(typeof RND.isPlaying === "function" ? RND.isPlaying() : true);
+      if (typeof RND.setPlaying === "function") RND.setPlaying(next);
+      btnPlayPause.textContent = next ? "⏸ Pause" : "▶ Play";
+      statusBadge.textContent = next ? "Berjalan" : "Jeda";
+    });
+  }
 
   btnRestart.addEventListener("click", () => RND.restartTime(buildRenderStateSnapshot()));
 
