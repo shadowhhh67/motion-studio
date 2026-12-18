@@ -1,5 +1,6 @@
 // =========================================================================
-// MOTION STUDIO v7.0 — APPLICATION CONTROLLER (UI & INTEGRATION LAYER)
+// MOTION STUDIO v7.3 — APPLICATION CONTROLLER
+// Custom AI Code Enabled for ALL 6 Modes + Updated Multi-Engine Prompt AI
 // =========================================================================
 
 (function () {
@@ -9,8 +10,7 @@
   const RND = window.MS_RENDERER;
 
   const KEY_AUTO = "ms_v7_autosave";
-  const KEY_PROJ = "ms_v2_projects"; // Kompatibel dengan proyek lama v2-v6
-
+  const KEY_PROJ = "ms_v2_projects";
   const $ = (id) => document.getElementById(id);
 
   // REFERENSI ELEMEN UTAMA
@@ -25,76 +25,48 @@
   const btnRandomSeedQuick = $("btnRandomSeedQuick");
   const toastEl = $("toast");
 
-  // STUDIO CONTROLS
   const modeBtns = {
     canvas: $("btnModeCanvas"), svg: $("btnModeSvg"), css: $("btnModeCss"),
     webgl: $("btnModeWebgl"), hybrid: $("btnModeHybrid"), asset: $("btnModeAsset")
   };
   const creativeControlsWrap = $("creativeControlsWrap");
-  const optCategory = $("optCategory");
-  const optStyle = $("optStyle");
-  const optPalette = $("optPalette");
-  const paletteStrip = $("paletteStrip");
-  const styleTraitsHint = $("styleTraitsHint");
+  const optCategory = $("optCategory"), optStyle = $("optStyle"), optPalette = $("optPalette");
+  const paletteStrip = $("paletteStrip"), styleTraitsHint = $("styleTraitsHint");
 
   const codeControlsWrap = $("codeControlsWrap");
   const chkUseCustomCode = $("chkUseCustomCode");
   const customCodeAreaWrap = $("customCodeAreaWrap");
-  const codeInput = $("codeInput");
-  const errorBox = $("errorBox");
-  const modeHint = $("modeHint");
+  const codeInput = $("codeInput"), errorBox = $("errorBox"), modeHint = $("modeHint");
 
   const cssControlsWrap = $("cssControlsWrap");
-  const cssPreset = $("cssPreset");
-  const cssTitle = $("cssTitle");
-  const cssSubtitle = $("cssSubtitle");
-  const cssBadge = $("cssBadge");
+  const cssPreset = $("cssPreset"), cssTitle = $("cssTitle"), cssSubtitle = $("cssSubtitle"), cssBadge = $("cssBadge");
 
   const webglControlsWrap = $("webglControlsWrap");
-  const webglPreset = $("webglPreset");
-  const webglWireframe = $("webglWireframe");
-  const webglEngineStatus = $("webglEngineStatus");
+  const webglPreset = $("webglPreset"), webglWireframe = $("webglWireframe"), webglEngineStatus = $("webglEngineStatus");
 
-  const hybridControlsWrap = $("hybridControlsWrap");
-  const hybridCombo = $("hybridCombo");
+  const hybridControlsWrap = $("hybridControlsWrap"), hybridCombo = $("hybridCombo");
 
   const assetBuilderWrap = $("assetBuilderWrap");
-  const assetFileInput = $("assetFileInput");
-  const assetBgColor = $("assetBgColor");
-  const assetLayerList = $("assetLayerList");
-  const layerCountBadge = $("layerCountBadge");
-  const assetInspector = $("assetInspector");
-  const inspectorTitle = $("inspectorTitle");
+  const assetFileInput = $("assetFileInput"), assetBgColor = $("assetBgColor");
+  const assetLayerList = $("assetLayerList"), layerCountBadge = $("layerCountBadge");
+  const assetInspector = $("assetInspector"), inspectorTitle = $("inspectorTitle");
 
   const inpBgRemove = $("inpBgRemove"), bgRemoveControls = $("bgRemoveControls");
   const inpBgMode = $("inpBgMode"), inpBgKeyColor = $("inpBgKeyColor");
   const inpBgTol = $("inpBgTol"), valBgTol = $("valBgTol");
   const inpBgFeather = $("inpBgFeather"), valBgFeather = $("valBgFeather");
 
-  // PROJECTS
-  const projectNameInput = $("projectNameInput");
-  const projectList = $("projectList");
-  const importJsonInput = $("importJsonInput");
+  const projectNameInput = $("projectNameInput"), projectList = $("projectList"), importJsonInput = $("importJsonInput");
 
-  // RISET
-  const todayDateLabel = $("todayDateLabel");
-  const dataStatusPill = $("dataStatusPill");
-  const lastCheckedLabel = $("lastCheckedLabel");
-  const sourceStatusGrid = $("sourceStatusGrid");
-  const optTrendPeriod = $("optTrendPeriod");
-  const btnRefreshResearch = $("btnRefreshResearch");
-  const trendSearchInput = $("trendSearchInput");
-  const markedCountLabel = $("markedCountLabel");
-  const trendList = $("trendList");
-  const customTitleInp = $("customTitleInp");
-  const customKwInp = $("customKwInp");
-  const customCatInp = $("customCatInp");
+  const todayDateLabel = $("todayDateLabel"), dataStatusPill = $("dataStatusPill");
+  const lastCheckedLabel = $("lastCheckedLabel"), sourceStatusGrid = $("sourceStatusGrid");
+  const optTrendPeriod = $("optTrendPeriod"), btnRefreshResearch = $("btnRefreshResearch");
+  const trendSearchInput = $("trendSearchInput"), markedCountLabel = $("markedCountLabel"), trendList = $("trendList");
+  const customTitleInp = $("customTitleInp"), customKwInp = $("customKwInp"), customCatInp = $("customCatInp");
 
-  // PROMPT
   const pEngine = $("pEngine"), pCategory = $("pCategory"), pStyle = $("pStyle");
   const pPalette = $("pPalette"), pTheme = $("pTheme"), pExtra = $("pExtra"), promptOutput = $("promptOutput");
 
-  // SETTING & RENDER
   const optResPreset = $("optResPreset"), optDuration = $("optDuration"), optFps = $("optFps");
   const optPreviewQual = $("optPreviewQual"), optSpeed = $("optSpeed"), valSpeed = $("valSpeed");
   const optSeed = $("optSeed"), optSeamless = $("optSeamless");
@@ -111,23 +83,32 @@
   const bulkFileInput = $("bulkFileInput"), bulkList = $("bulkList");
   const btnStartBulk = $("btnStartBulk"), btnClearBulk = $("btnClearBulk");
 
-  // STATE APLIKASI
+  const MODE_HINTS = {
+    canvas: `<strong>Canvas 2D:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng</code>.`,
+    svg: `<strong>SVG Motion:</strong> Variabel aktif <code>w, h, t, progress, palette, style, rng</code>. Kembalikan string <code>&lt;svg&gt;...&lt;/svg&gt;</code> atau tempel tag SVG langsung.`,
+    css: `<strong>CSS Motion:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng, cssConfig</code> (bisa menggambar di <code>ctx</code> atau mengembalikan string HTML/CSS <code>&lt;div&gt;...&lt;/div&gt;</code>).`,
+    webgl: `<strong>WebGL 3D (Three.js):</strong> Variabel aktif <code>THREE, scene, camera, group, t, progress, palette, style, rng, store</code>. Buat mesh sekali di dalam <code>if (!store.ready)</code> agar hemat RAM.`,
+    hybrid: `<strong>Hybrid Engine:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng, helpers</code> (<code>drawBg, drawCanvas, drawSvg, drawWebgl, drawCss, drawAssets</code>).`,
+    asset: `<strong>Aset PNG:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng, layers, helpers</code> (<code>drawBg, drawAllLayers, drawLayer</code>).`
+  };
+
+  // STATE APLIKASI (Custom code & draft dipisah per mode!)
   const appState = {
     mode: "canvas",
     categoryId: "tech_ai",
     styleId: "abstract_waves",
     paletteId: "cyber_blue",
-    useCustomCode: false,
-    drafts: { canvas: ENG.getSampleCode("canvas"), svg: ENG.getSampleCode("svg") },
-    seed: 1337,
-    speed: 1,
-    seamless: true,
-    dur: 10,
-    fps: 30,
-    resPreset: "fhd1080",
-    previewQual: "medium",
-    bitrate: 16000000,
-    grain: 4,
+    customEnabled: { canvas: false, svg: false, css: false, webgl: false, hybrid: false, asset: false },
+    drafts: {
+      canvas: ENG.getSampleCode("canvas"),
+      svg: ENG.getSampleCode("svg"),
+      css: ENG.getSampleCode("css"),
+      webgl: ENG.getSampleCode("webgl"),
+      hybrid: ENG.getSampleCode("hybrid"),
+      asset: ENG.getSampleCode("asset")
+    },
+    seed: 1337, speed: 1, seamless: true, dur: 10, fps: 30,
+    resPreset: "fhd1080", previewQual: "medium", bitrate: 16000000, grain: 4,
     bgOpt: { mode: "palette", color: "#070b1a" },
     cssConfig: { preset: "kinetic", title: "AI INFRASTRUCTURE", subtitle: "Next-Gen Digital Motion Loop", badge: "TRENDING 2026" },
     webglConfig: { preset: "abstract_torus", wireframe: false },
@@ -145,6 +126,10 @@
     toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2300);
   }
 
+  function isCustomOn(mode) {
+    return Boolean(appState.customEnabled[mode || appState.mode]);
+  }
+
   function buildRenderStateSnapshot() {
     return {
       mode: appState.mode,
@@ -155,7 +140,7 @@
       speed: appState.speed,
       seamless: appState.seamless,
       grain: appState.grain,
-      useCustomCode: appState.useCustomCode,
+      useCustomCode: isCustomOn(appState.mode),
       bgOpt: appState.bgOpt,
       cssConfig: appState.cssConfig,
       webglConfig: appState.webglConfig,
@@ -163,9 +148,7 @@
     };
   }
 
-  // =======================================================================
-  // 1. POPULATE DROPDOWNS (14 STYLE, 14 PALETTE, 15 CATEGORY, HYBRID, RES)
-  // =======================================================================
+  // 1. DROPDOWNS (Termasuk semua 6 Engine di Prompt AI!)
   function populateSelect(el, items, getVal, getText) {
     el.innerHTML = "";
     items.forEach((it) => {
@@ -180,18 +163,15 @@
     const cats = Object.values(CFG.CATEGORIES);
     const styles = Object.values(CFG.STYLES);
     const pals = Object.values(CFG.PALETTES);
-    const engs = Object.values(CFG.ENGINES).filter((e) => e.id !== "asset");
+    const engs = Object.values(CFG.ENGINES);
 
     populateSelect(optCategory, cats, (x) => x.id, (x) => x.name);
     populateSelect(pCategory, cats, (x) => x.id, (x) => x.name);
     populateSelect(customCatInp, cats, (x) => x.id, (x) => x.name);
-
     populateSelect(optStyle, styles, (x) => x.id, (x) => x.name);
     populateSelect(pStyle, styles, (x) => x.id, (x) => x.name);
-
     populateSelect(optPalette, pals, (x) => x.id, (x) => x.name);
     populateSelect(pPalette, pals, (x) => x.id, (x) => x.name);
-
     populateSelect(pEngine, engs, (x) => x.id, (x) => `${x.name} — ${x.desc}`);
     populateSelect(hybridCombo, CFG.HYBRID_COMBOS, (x) => x.id, (x) => x.name);
     populateSelect(optResPreset, Object.values(RND.RESOLUTION_PRESETS), (x) => x.id, (x) => x.label);
@@ -211,9 +191,7 @@
     styleTraitsHint.textContent = `Karakter ${st.name}: ${st.traits}.`;
   }
 
-  // =======================================================================
   // 2. TAB & ENGINE MODE SWITCHING
-  // =======================================================================
   function switchTab(tabId) {
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
@@ -237,13 +215,13 @@
     modePill.className = "mode-pill" + (m !== "canvas" ? ` ${m}` : "");
 
     const isAsset = m === "asset";
-    const isCodeCapable = m === "canvas" || m === "svg";
     const combo = appState.hybridConfig.combo;
     const needsCss = m === "css" || (m === "hybrid" && combo.includes("css"));
     const needsWebgl = m === "webgl" || (m === "hybrid" && combo.includes("webgl"));
 
     creativeControlsWrap.style.display = isAsset ? "none" : "flex";
-    codeControlsWrap.style.display = isCodeCapable ? "flex" : "none";
+    // Mode Kode Kustom kini SELALU TERSEDIA di semua 6 mode!
+    codeControlsWrap.style.display = "flex";
     cssControlsWrap.style.display = needsCss ? "flex" : "none";
     webglControlsWrap.style.display = needsWebgl ? "flex" : "none";
     hybridControlsWrap.style.display = m === "hybrid" ? "flex" : "none";
@@ -251,13 +229,9 @@
     dragHint.style.display = isAsset ? "block" : "none";
     canvas.style.touchAction = isAsset ? "none" : "auto";
 
-    if (isCodeCapable) {
-      chkUseCustomCode.checked = appState.useCustomCode;
-      customCodeAreaWrap.style.display = appState.useCustomCode ? "flex" : "none";
-      modeHint.innerHTML = m === "svg"
-        ? `<strong>SVG Motion:</strong> Variabel aktif <code>w, h, t, progress, palette, style, rng</code>. Kembalikan <code>&lt;svg&gt;...&lt;/svg&gt;</code>.`
-        : `<strong>Canvas 2D:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng</code>.`;
-    }
+    chkUseCustomCode.checked = isCustomOn(m);
+    customCodeAreaWrap.style.display = isCustomOn(m) ? "flex" : "none";
+    modeHint.innerHTML = MODE_HINTS[m] || MODE_HINTS.canvas;
 
     if (isAsset) {
       if (!ENG.asset.store.layers.length) {
@@ -285,16 +259,15 @@
 
   function setMode(newMode, opts = {}) {
     if (RND.isRendering()) return;
-    if ((appState.mode === "canvas" || appState.mode === "svg") && !opts.skipSaveDraft) {
+    if (!opts.skipSaveDraft) {
       appState.drafts[appState.mode] = codeInput.value;
     }
     appState.mode = CFG.ENGINES[newMode] ? newMode : "canvas";
-    if (appState.mode === "canvas" || appState.mode === "svg") {
-      if (!opts.keepCodeInput) {
-        codeInput.value = appState.drafts[appState.mode] || ENG.getSampleCode(appState.mode);
-      }
-      if (appState.useCustomCode) compileActiveCustomCode();
+    if (!opts.keepCodeInput) {
+      codeInput.value = appState.drafts[appState.mode] || ENG.getSampleCode(appState.mode);
     }
+    showCodeError("");
+    if (isCustomOn(appState.mode)) compileActiveCustomCode();
     updateEnginePanels();
   }
 
@@ -302,9 +275,7 @@
     modeBtns[k].addEventListener("click", () => setMode(k));
   });
 
-  // =======================================================================
-  // 3. CUSTOM CODE, STYLE, PALETTE, CSS, WEBGL, HYBRID EVENTS
-  // =======================================================================
+  // 3. CUSTOM CODE (SEMUA 6 MODE), STYLE, PALETTE, CSS, WEBGL, HYBRID
   function showCodeError(msg) {
     errorBox.style.display = msg ? "block" : "none";
     errorBox.textContent = msg ? "Error Kode: " + msg : "";
@@ -313,7 +284,6 @@
 
   function compileActiveCustomCode() {
     showCodeError("");
-    if (appState.mode !== "canvas" && appState.mode !== "svg") return true;
     const dims = RND.getTargetDimensions();
     const res = ENG.compileCustomCode(
       appState.mode,
@@ -336,36 +306,45 @@
   }
 
   chkUseCustomCode.addEventListener("change", () => {
-    appState.useCustomCode = chkUseCustomCode.checked;
-    customCodeAreaWrap.style.display = appState.useCustomCode ? "flex" : "none";
-    if (appState.useCustomCode) compileActiveCustomCode();
-    else { showCodeError(""); RND.drawFrameNow(buildRenderStateSnapshot()); }
+    appState.customEnabled[appState.mode] = chkUseCustomCode.checked;
+    customCodeAreaWrap.style.display = chkUseCustomCode.checked ? "flex" : "none";
+    if (chkUseCustomCode.checked) {
+      if (!codeInput.value.trim()) codeInput.value = ENG.getSampleCode(appState.mode);
+      compileActiveCustomCode();
+    } else {
+      showCodeError("");
+      ENG.clearCustomCode(appState.mode);
+      RND.drawFrameNow(buildRenderStateSnapshot());
+    }
     saveAutoState();
   });
 
   $("btnRun").addEventListener("click", () => {
-    appState.useCustomCode = true;
+    appState.customEnabled[appState.mode] = true;
     chkUseCustomCode.checked = true;
     customCodeAreaWrap.style.display = "flex";
-    if (compileActiveCustomCode()) showToast("Kode kustom dijalankan!");
+    if (compileActiveCustomCode()) showToast(`Kode kustom ${appState.mode.toUpperCase()} dijalankan!`);
   });
 
   $("btnSample").addEventListener("click", () => {
     codeInput.value = ENG.getSampleCode(appState.mode);
-    appState.useCustomCode = true;
+    appState.customEnabled[appState.mode] = true;
     chkUseCustomCode.checked = true;
     customCodeAreaWrap.style.display = "flex";
     compileActiveCustomCode();
-    showToast("Contoh kode dimuat!");
+    showToast(`Contoh kode ${appState.mode.toUpperCase()} dimuat!`);
   });
 
   $("btnClear").addEventListener("click", () => {
     codeInput.value = "";
+    appState.drafts[appState.mode] = "";
     ENG.clearCustomCode(appState.mode);
-    appState.useCustomCode = false;
+    appState.customEnabled[appState.mode] = false;
     chkUseCustomCode.checked = false;
     customCodeAreaWrap.style.display = "none";
+    showCodeError("");
     RND.drawFrameNow(buildRenderStateSnapshot());
+    saveAutoState();
   });
 
   $("btnPaste").addEventListener("click", async () => {
@@ -373,7 +352,7 @@
       const txt = await navigator.clipboard.readText();
       if (txt) {
         codeInput.value = ENG.cleanCodeFromAI(txt);
-        appState.useCustomCode = true;
+        appState.customEnabled[appState.mode] = true;
         chkUseCustomCode.checked = true;
         customCodeAreaWrap.style.display = "flex";
         compileActiveCustomCode();
@@ -438,31 +417,23 @@
     updateEnginePanels();
   });
 
-  // =======================================================================
-  // 4. ASSET MOTION BUILDER & HAPUS WARNA BACKGROUND (v5.0 PRESERVED)
-  // =======================================================================
+  // 4. ASSET MOTION BUILDER & HAPUS WARNA BACKGROUND
   $("btnDemoAsset").addEventListener("click", () => {
     ENG.asset.addDemoLayer(() => {
-      renderAssetLayerList();
-      syncAssetInspector();
-      RND.drawFrameNow(buildRenderStateSnapshot());
+      renderAssetLayerList(); syncAssetInspector(); RND.drawFrameNow(buildRenderStateSnapshot());
       showToast("Contoh stiker ditambahkan!");
     });
   });
 
   assetFileInput.addEventListener("change", (e) => {
-    const files = Array.from(e.target.files || []);
-    files.forEach((file, idx) => {
+    Array.from(e.target.files || []).forEach((file, idx) => {
       const reader = new FileReader();
       reader.onload = (ev) => {
-        const dataUrl = ev.target.result;
-        const img = new Image();
+        const dataUrl = ev.target.result, img = new Image();
         img.onload = () => {
           const cleanName = file.name.replace(/\.[^/.]+$/, "");
           ENG.asset.addLayer(cleanName, img, dataUrl, { x: Math.min(82, 50 + (idx % 3) * 8), y: 50, scale: 58 });
-          renderAssetLayerList();
-          syncAssetInspector();
-          RND.restartTime(buildRenderStateSnapshot());
+          renderAssetLayerList(); syncAssetInspector(); RND.restartTime(buildRenderStateSnapshot());
           showToast(`"${cleanName}" ditambahkan!`);
         };
         img.src = dataUrl;
@@ -477,18 +448,14 @@
       document.querySelectorAll(".swatch-btn[data-bg-type]").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       ENG.asset.store.bgType = btn.dataset.bgType;
-      if (btn.dataset.bgType === "solid") {
-        ENG.asset.store.bgValue = btn.dataset.bgVal;
-        assetBgColor.value = btn.dataset.bgVal;
-      }
+      if (btn.dataset.bgType === "solid") { ENG.asset.store.bgValue = btn.dataset.bgVal; assetBgColor.value = btn.dataset.bgVal; }
       RND.drawFrameNow(buildRenderStateSnapshot());
     });
   });
 
   assetBgColor.addEventListener("input", () => {
     document.querySelectorAll(".swatch-btn[data-bg-type]").forEach((b) => b.classList.remove("active"));
-    ENG.asset.store.bgType = "solid";
-    ENG.asset.store.bgValue = assetBgColor.value;
+    ENG.asset.store.bgType = "solid"; ENG.asset.store.bgValue = assetBgColor.value;
     RND.drawFrameNow(buildRenderStateSnapshot());
   });
 
@@ -518,25 +485,13 @@
       row.querySelector(".layer-thumb").src = layer.src;
       row.querySelector(".layer-name").textContent = layer.name;
       row.querySelector(".layer-sub").textContent = `${layer.bgRemove ? "✂️ BG Hapus • " : ""}IN:${layer.animIn} • MAIN:${layer.animMain}`;
-
-      row.addEventListener("click", (ev) => {
-        if (ev.target.closest("button")) return;
-        ENG.asset.store.selectedId = layer.id;
-        renderAssetLayerList();
-        syncAssetInspector();
-      });
+      row.addEventListener("click", (ev) => { if (!ev.target.closest("button")) { ENG.asset.store.selectedId = layer.id; renderAssetLayerList(); syncAssetInspector(); } });
       row.querySelector(".btn-vis").addEventListener("click", () => { layer.visible = !layer.visible; renderAssetLayerList(); RND.drawFrameNow(buildRenderStateSnapshot()); });
-      row.querySelector(".btn-up").addEventListener("click", () => {
-        if (i < layers.length - 1) { [layers[i + 1], layers[i]] = [layers[i], layers[i + 1]]; renderAssetLayerList(); RND.drawFrameNow(buildRenderStateSnapshot()); }
-      });
-      row.querySelector(".btn-down").addEventListener("click", () => {
-        if (i > 0) { [layers[i - 1], layers[i]] = [layers[i], layers[i - 1]]; renderAssetLayerList(); RND.drawFrameNow(buildRenderStateSnapshot()); }
-      });
+      row.querySelector(".btn-up").addEventListener("click", () => { if (i < layers.length - 1) { [layers[i + 1], layers[i]] = [layers[i], layers[i + 1]]; renderAssetLayerList(); RND.drawFrameNow(buildRenderStateSnapshot()); } });
+      row.querySelector(".btn-down").addEventListener("click", () => { if (i > 0) { [layers[i - 1], layers[i]] = [layers[i], layers[i - 1]]; renderAssetLayerList(); RND.drawFrameNow(buildRenderStateSnapshot()); } });
       row.querySelector(".btn-del").addEventListener("click", () => {
         ENG.asset.store.layers = layers.filter((l) => l.id !== layer.id);
-        if (ENG.asset.store.selectedId === layer.id) {
-          ENG.asset.store.selectedId = ENG.asset.store.layers.length ? ENG.asset.store.layers[ENG.asset.store.layers.length - 1].id : null;
-        }
+        if (ENG.asset.store.selectedId === layer.id) ENG.asset.store.selectedId = ENG.asset.store.layers.length ? ENG.asset.store.layers[ENG.asset.store.layers.length - 1].id : null;
         renderAssetLayerList(); syncAssetInspector(); RND.drawFrameNow(buildRenderStateSnapshot());
       });
       assetLayerList.appendChild(row);
@@ -553,7 +508,6 @@
     inpBgMode.value = l.bgMode; inpBgKeyColor.value = l.bgKeyColor;
     inpBgTol.value = l.bgTolerance; valBgTol.textContent = l.bgTolerance;
     inpBgFeather.value = l.bgFeather; valBgFeather.textContent = l.bgFeather;
-
     $("inpPosX").value = Math.round(l.x); $("valPosX").textContent = `${Math.round(l.x)}%`;
     $("inpPosY").value = Math.round(l.y); $("valPosY").textContent = `${Math.round(l.y)}%`;
     $("inpScale").value = Math.round(l.scale); $("valScale").textContent = `${Math.round(l.scale)}%`;
@@ -568,112 +522,72 @@
   function refreshBgRemoval() {
     const l = ENG.asset.getSelected();
     if (!l) return;
-    l.bgRemove = inpBgRemove.checked;
-    l.bgMode = inpBgMode.value;
-    l.bgKeyColor = inpBgKeyColor.value;
-    l.bgTolerance = parseInt(inpBgTol.value, 10);
-    l.bgFeather = parseInt(inpBgFeather.value, 10);
-    valBgTol.textContent = l.bgTolerance;
-    valBgFeather.textContent = l.bgFeather;
+    l.bgRemove = inpBgRemove.checked; l.bgMode = inpBgMode.value; l.bgKeyColor = inpBgKeyColor.value;
+    l.bgTolerance = parseInt(inpBgTol.value, 10); l.bgFeather = parseInt(inpBgFeather.value, 10);
+    valBgTol.textContent = l.bgTolerance; valBgFeather.textContent = l.bgFeather;
     bgRemoveControls.style.display = l.bgRemove ? "flex" : "none";
-    ENG.asset.processBgRemoval(l);
-    renderAssetLayerList();
-    RND.drawFrameNow(buildRenderStateSnapshot());
+    ENG.asset.processBgRemoval(l); renderAssetLayerList(); RND.drawFrameNow(buildRenderStateSnapshot());
   }
-
-  [inpBgRemove, inpBgMode, inpBgKeyColor, inpBgTol, inpBgFeather].forEach((el) => {
-    el.addEventListener("input", refreshBgRemoval);
-    el.addEventListener("change", refreshBgRemoval);
-  });
-
+  [inpBgRemove, inpBgMode, inpBgKeyColor, inpBgTol, inpBgFeather].forEach((el) => { el.addEventListener("input", refreshBgRemoval); el.addEventListener("change", refreshBgRemoval); });
   $("btnAutoPickCorner").addEventListener("click", () => {
-    const l = ENG.asset.getSelected();
-    if (!l || !l.img) return;
-    inpBgKeyColor.value = ENG.asset.sampleCornerColor(l.img);
-    inpBgRemove.checked = true;
-    refreshBgRemoval();
+    const l = ENG.asset.getSelected(); if (!l || !l.img) return;
+    inpBgKeyColor.value = ENG.asset.sampleCornerColor(l.img); inpBgRemove.checked = true; refreshBgRemoval();
     showToast(`Warna sudut: ${inpBgKeyColor.value}`);
   });
-
-  document.querySelectorAll(".bg-key-preset").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      inpBgKeyColor.value = btn.dataset.key;
-      inpBgRemove.checked = true;
-      refreshBgRemoval();
-    });
-  });
+  document.querySelectorAll(".bg-key-preset").forEach((btn) => { btn.addEventListener("click", () => { inpBgKeyColor.value = btn.dataset.key; inpBgRemove.checked = true; refreshBgRemoval(); }); });
 
   function bindAssetCtrl(id, prop, isFloat, valId, suffix) {
     const el = $(id);
     const fn = () => {
-      const l = ENG.asset.getSelected();
-      if (!l) return;
+      const l = ENG.asset.getSelected(); if (!l) return;
       const val = isFloat ? parseFloat(el.value) : (el.tagName === "SELECT" ? el.value : parseInt(el.value, 10));
-      l[prop] = val;
-      if (valId) $(valId).textContent = `${val}${suffix}`;
+      l[prop] = val; if (valId) $(valId).textContent = `${val}${suffix}`;
       if (el.tagName === "SELECT") renderAssetLayerList();
       RND.drawFrameNow(buildRenderStateSnapshot());
     };
-    el.addEventListener("input", fn);
-    el.addEventListener("change", fn);
+    el.addEventListener("input", fn); el.addEventListener("change", fn);
   }
-  bindAssetCtrl("inpPosX", "x", false, "valPosX", "%");
-  bindAssetCtrl("inpPosY", "y", false, "valPosY", "%");
-  bindAssetCtrl("inpScale", "scale", false, "valScale", "%");
-  bindAssetCtrl("inpRot", "rotation", false, "valRot", "°");
-  bindAssetCtrl("inpOpacity", "opacity", false, "valOpacity", "%");
-  bindAssetCtrl("inpAnimIn", "animIn");
-  bindAssetCtrl("inpInDur", "inDur", true, "valInDur", "s");
-  bindAssetCtrl("inpAnimMain", "animMain");
-  bindAssetCtrl("inpMainSpeed", "mainSpeed", false, "valMainSpeed", "x");
-  bindAssetCtrl("inpMainAmp", "mainAmp", false, "valMainAmp", "%");
-  bindAssetCtrl("inpAnimOut", "animOut");
-  bindAssetCtrl("inpOutDur", "outDur", true, "valOutDur", "s");
+  bindAssetCtrl("inpPosX", "x", false, "valPosX", "%"); bindAssetCtrl("inpPosY", "y", false, "valPosY", "%");
+  bindAssetCtrl("inpScale", "scale", false, "valScale", "%"); bindAssetCtrl("inpRot", "rotation", false, "valRot", "°");
+  bindAssetCtrl("inpOpacity", "opacity", false, "valOpacity", "%"); bindAssetCtrl("inpAnimIn", "animIn");
+  bindAssetCtrl("inpInDur", "inDur", true, "valInDur", "s"); bindAssetCtrl("inpAnimMain", "animMain");
+  bindAssetCtrl("inpMainSpeed", "mainSpeed", false, "valMainSpeed", "x"); bindAssetCtrl("inpMainAmp", "mainAmp", false, "valMainAmp", "%");
+  bindAssetCtrl("inpAnimOut", "animOut"); bindAssetCtrl("inpOutDur", "outDur", true, "valOutDur", "s");
 
   $("btnCenterLayer").addEventListener("click", () => {
-    const l = ENG.asset.getSelected();
-    if (!l) return;
-    l.x = 50; l.y = 50; l.rotation = 0;
-    syncAssetInspector(); RND.drawFrameNow(buildRenderStateSnapshot());
+    const l = ENG.asset.getSelected(); if (!l) return;
+    l.x = 50; l.y = 50; l.rotation = 0; syncAssetInspector(); RND.drawFrameNow(buildRenderStateSnapshot());
   });
 
   let dragging = false;
   function dragLayer(cx, cy) {
-    const l = ENG.asset.getSelected();
-    if (!l) return;
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
+    const l = ENG.asset.getSelected(); if (!l) return;
+    const rect = canvas.getBoundingClientRect(); if (!rect.width || !rect.height) return;
     l.x = Math.round(Math.max(0, Math.min(100, ((cx - rect.left) / rect.width) * 100)));
     l.y = Math.round(Math.max(0, Math.min(100, ((cy - rect.top) / rect.height) * 100)));
     $("inpPosX").value = l.x; $("valPosX").textContent = `${l.x}%`;
     $("inpPosY").value = l.y; $("valPosY").textContent = `${l.y}%`;
     RND.drawFrameNow(buildRenderStateSnapshot());
   }
-  canvas.addEventListener("pointerdown", (e) => {
-    if (appState.mode !== "asset" || RND.isRendering() || !ENG.asset.getSelected()) return;
-    dragging = true; canvas.setPointerCapture(e.pointerId); dragLayer(e.clientX, e.clientY);
-  });
+  canvas.addEventListener("pointerdown", (e) => { if (appState.mode === "asset" && !RND.isRendering() && ENG.asset.getSelected()) { dragging = true; canvas.setPointerCapture(e.pointerId); dragLayer(e.clientX, e.clientY); } });
   canvas.addEventListener("pointermove", (e) => { if (dragging && appState.mode === "asset") dragLayer(e.clientX, e.clientY); });
   canvas.addEventListener("pointerup", () => { dragging = false; });
   canvas.addEventListener("pointercancel", () => { dragging = false; });
 
-  // =======================================================================
-  // 5. REAL-TIME MICROSTOCK TREND INTELLIGENCE DASHBOARD
-  // =======================================================================
+  // 5. REAL-TIME TREND INTELLIGENCE DASHBOARD
   function formatIsoShort(iso) {
     if (!iso) return "Belum diperiksa";
-    try {
-      return new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-    } catch (e) { return iso; }
+    try { return new Date(iso).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+    catch (e) { return iso; }
   }
 
   function applyIdeaToStudio(prod) {
     appState.categoryId = prod.categoryId || "tech_ai";
     appState.styleId = prod.styleId || "flat_vector";
     appState.paletteId = prod.paletteId || "cyber_blue";
-    appState.useCustomCode = false;
     appState.dur = prod.duration || 10;
-
+    const targetEng = prod.engine || "hybrid";
+    appState.customEnabled[targetEng] = false;
     if (prod.hybridCombo) appState.hybridConfig.combo = prod.hybridCombo;
     if (prod.webglPreset) appState.webglConfig.preset = prod.webglPreset;
     appState.cssConfig = {
@@ -682,20 +596,11 @@
       subtitle: (prod.cssSubtitle || prod.categoryId).slice(0, 44),
       badge: (prod.cssBadge || "TREND IDEA").slice(0, 20).toUpperCase()
     };
-
-    // Sinkronkan kontrol UI
-    optCategory.value = appState.categoryId;
-    optStyle.value = appState.styleId;
-    optPalette.value = appState.paletteId;
-    optDuration.value = appState.dur;
-    hybridCombo.value = appState.hybridConfig.combo;
-    webglPreset.value = appState.webglConfig.preset;
-    cssPreset.value = appState.cssConfig.preset;
-    cssTitle.value = appState.cssConfig.title;
-    cssSubtitle.value = appState.cssConfig.subtitle;
-    cssBadge.value = appState.cssConfig.badge;
-
-    setMode(prod.engine || "hybrid", { skipSaveDraft: true });
+    optCategory.value = appState.categoryId; optStyle.value = appState.styleId; optPalette.value = appState.paletteId;
+    optDuration.value = appState.dur; hybridCombo.value = appState.hybridConfig.combo; webglPreset.value = appState.webglConfig.preset;
+    cssPreset.value = appState.cssConfig.preset; cssTitle.value = appState.cssConfig.title;
+    cssSubtitle.value = appState.cssConfig.subtitle; cssBadge.value = appState.cssConfig.badge;
+    setMode(targetEng, { skipSaveDraft: true });
     RND.restartTime(buildRenderStateSnapshot());
     switchTab("tabStudio");
     showToast(`Konfigurasi "${prod.videoTitle}" dimuat ke Studio!`);
@@ -703,7 +608,7 @@
 
   function applyIdeaToPrompt(item) {
     const pr = item.production;
-    pEngine.value = pr.engine === "asset" ? "svg" : (pr.engine || "svg");
+    pEngine.value = pr.engine || "svg";
     pCategory.value = pr.categoryId || "tech_ai";
     pStyle.value = pr.styleId || "flat_vector";
     pPalette.value = pr.paletteId || "cyber_blue";
@@ -716,25 +621,15 @@
 
   function renderTrendDashboard() {
     const st = TRD.state;
-    const nowText = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-    todayDateLabel.textContent = `📅 ${nowText}`;
+    todayDateLabel.textContent = `📅 ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}`;
     markedCountLabel.textContent = `${st.markedIds.size} Ditandai • ${st.savedIdeas.length} Tersimpan`;
-
-    // Status Data Jujur: Updated / Delayed / Source unavailable
-    if (st.status === "updated") {
-      dataStatusPill.className = "data-status-pill st-updated";
-      dataStatusPill.textContent = "● Updated";
-    } else if (st.status === "delayed") {
-      dataStatusPill.className = "data-status-pill st-delayed";
-      dataStatusPill.textContent = "● Delayed (Cache)";
-    } else {
-      dataStatusPill.className = "data-status-pill st-unavail";
-      dataStatusPill.textContent = "● Source unavailable";
-    }
+    if (st.status === "updated") { dataStatusPill.className = "data-status-pill st-updated"; dataStatusPill.textContent = "● Updated"; }
+    else if (st.status === "delayed") { dataStatusPill.className = "data-status-pill st-delayed"; dataStatusPill.textContent = "● Delayed (Cache)"; }
+    else { dataStatusPill.className = "data-status-pill st-unavail"; dataStatusPill.textContent = "● Source unavailable"; }
 
     lastCheckedLabel.textContent = st.lastCheckedAt
       ? `Terakhir diperiksa: ${formatIsoShort(st.lastCheckedAt)} (Periode: ${st.period.toUpperCase()})`
-      : `Data live belum diperbarui — tekan "Refresh Research" saat online (Kalender & Evergreen tetap aktif).`;
+      : `Data live belum diperbarui — tekan "Refresh Research" saat online.`;
 
     sourceStatusGrid.innerHTML = Object.values(st.sources).map((s) => {
       const cls = s.state === "ok" ? "ok" : (s.state === "err" ? "err" : "");
@@ -742,103 +637,61 @@
       return `<span class="src-chip ${cls}">${icon} ${s.name}${s.count ? ` (${s.count})` : ""}</span>`;
     }).join("");
 
-    // Render Filter Results
     const q = (trendSearchInput.value || "").trim().toLowerCase();
     const filter = appState.activeTrendFilter;
-    let items = TRD.getAllOpportunities();
+    if (filter === "saved") { renderSavedIdeasList(); return; }
 
-    if (filter === "saved") {
-      renderSavedIdeasList();
-      return;
-    }
-
-    items = items.filter((it) => {
+    let items = TRD.getAllOpportunities().filter((it) => {
       if (filter === "emerging" && it.group !== "emerging") return false;
       if (filter === "rising" && it.group !== "rising") return false;
       if (filter === "viral" && it.group !== "viral") return false;
       if (filter === "evergreen" && it.group !== "evergreen") return false;
       if (filter === "seasonal" && it.group !== "seasonal") return false;
       if (filter === "marked" && !st.markedIds.has(it.id)) return false;
-      if (q) {
-        const hay = `${it.topicName} ${it.categoryName} ${it.sourceName} ${it.production.keywordsEn} ${it.production.videoTitle}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (q && !`${it.topicName} ${it.categoryName} ${it.sourceName} ${it.production.keywordsEn} ${it.production.videoTitle}`.toLowerCase().includes(q)) return false;
       return true;
     });
 
-    if (filter === "seasonal") {
-      items.sort((a, b) => (a.daysUntil || 999) - (b.daysUntil || 999));
-    } else {
-      items.sort((a, b) => b.scores.total - a.scores.total);
-    }
+    if (filter === "seasonal") items.sort((a, b) => (a.daysUntil || 999) - (b.daysUntil || 999));
+    else items.sort((a, b) => b.scores.total - a.scores.total);
 
     if (!items.length) {
-      const msg = (filter === "emerging" || filter === "rising" || filter === "viral") && !st.liveItems.length
-        ? `Belum ada data live untuk kelompok ini. Ketuk tombol <strong>🔄 Refresh Research</strong> di atas (pastikan terhubung internet), atau lihat kelompok <strong>Evergreen</strong> / <strong>Seasonal</strong>.`
-        : `Tidak ada topik yang cocok pada filter/pencarian ini.`;
-      trendList.innerHTML = `<div class="info-note" style="text-align:center;">${msg}</div>`;
+      trendList.innerHTML = `<div class="info-note" style="text-align:center;">Tidak ada topik pada filter ini. Ketuk <strong>🔄 Refresh Research</strong> atau pilih kelompok lain.</div>`;
       return;
     }
 
     trendList.innerHTML = "";
     items.forEach((it) => {
-      const isMarked = st.markedIds.has(it.id);
-      const pr = it.production;
-      const sc = it.scores;
+      const isMarked = st.markedIds.has(it.id), pr = it.production, sc = it.scores;
       const grpMap = {
-        emerging: { cls: "b-emerging", lbl: "🌱 Emerging" },
-        rising:   { cls: "b-rising",   lbl: "📈 Rising" },
-        viral:    { cls: "b-viral",    lbl: "🔥 Viral Now" },
-        evergreen:{ cls: "b-evergreen",lbl: "♻️ Evergreen" },
+        emerging: { cls: "b-emerging", lbl: "🌱 Emerging" }, rising: { cls: "b-rising", lbl: "📈 Rising" },
+        viral: { cls: "b-viral", lbl: "🔥 Viral Now" }, evergreen: { cls: "b-evergreen", lbl: "♻️ Evergreen" },
         seasonal: { cls: "b-seasonal", lbl: it.daysUntil <= 30 ? `📅 H-${it.daysUntil}` : `🎯 H-${it.daysUntil}` }
       };
       const gInfo = grpMap[it.group] || grpMap.rising;
-      const engLabel = (CFG.ENGINES[pr.engine] || CFG.ENGINES.svg).name;
-      const styleLabel = CFG.getStyle(pr.styleId).name;
-      const palLabel = CFG.getPalette(pr.paletteId).name;
-
       const card = document.createElement("div");
       card.className = "trend-card" + (isMarked ? " marked" : "");
       card.innerHTML = `
-        <div class="trend-head">
-          <div>
-            <div class="trend-title"></div>
-            <div class="trend-meta"></div>
-          </div>
-          <span class="badge-chip ${gInfo.cls}">${gInfo.lbl}</span>
-        </div>
-
+        <div class="trend-head"><div><div class="trend-title"></div><div class="trend-meta"></div></div><span class="badge-chip ${gInfo.cls}">${gInfo.lbl}</span></div>
         <div class="priority-bar"></div>
-
         <div class="score-box">
-          <div class="score-head">
-            <span>Skor Peluang (Estimasi Internal)</span>
-            <span style="color:var(--accent);">${sc.total} / 100</span>
-          </div>
+          <div class="score-head"><span>Skor Peluang (Estimasi Internal)</span><span style="color:var(--accent);">${sc.total} / 100</span></div>
           <div class="score-bar-track"><div class="score-bar-fill" style="width:${sc.total}%"></div></div>
           <div class="score-metrics">
-            <span>Search: <b>${sc.searchInterest}</b></span>
-            <span>Velocity: <b>${sc.trendVelocity}</b></span>
-            <span>Komersial: <b>${sc.commercialRelevance}</b></span>
-            <span>Visual: <b>${sc.visualPotential}</b></span>
-            <span>Kompetisi: <b>${sc.competitionLevel}</b></span>
-            <span>Evergreen: <b>${sc.evergreenPotential}</b></span>
-            <span>Timing: <b>${sc.timingOpportunity}</b></span>
-            <span>Keyakinan: <b>${it.isLive ? "API Live" : "Kalender"}</b></span>
+            <span>Search: <b>${sc.searchInterest}</b></span><span>Velocity: <b>${sc.trendVelocity}</b></span>
+            <span>Komersial: <b>${sc.commercialRelevance}</b></span><span>Visual: <b>${sc.visualPotential}</b></span>
+            <span>Kompetisi: <b>${sc.competitionLevel}</b></span><span>Evergreen: <b>${sc.evergreenPotential}</b></span>
+            <span>Timing: <b>${sc.timingOpportunity}</b></span><span>Keyakinan: <b>${it.isLive ? "API Live" : "Kalender"}</b></span>
           </div>
           <div style="font-size:10px; color:var(--text-muted); line-height:1.35;">${sc.explanation}</div>
         </div>
-
         <div class="trend-tip"></div>
         <div class="trend-kw"></div>
-
         <div style="font-size:10.5px; color:#cbd5e1; line-height:1.45;">
           <strong>Rekomendasi Produksi:</strong> <span class="rec-title"></span><br>
-          <span style="color:var(--text-muted);">Engine: <b>${engLabel}</b> • Gaya: <b>${styleLabel}</b> • Palet: <b>${palLabel}</b> • ${pr.ratio} (${pr.duration}s)</span>
+          <span style="color:var(--text-muted);">Engine: <b>${(CFG.ENGINES[pr.engine] || CFG.ENGINES.svg).name}</b> • Gaya: <b>${CFG.getStyle(pr.styleId).name}</b> • Palet: <b>${CFG.getPalette(pr.paletteId).name}</b> • ${pr.ratio} (${pr.duration}s)</span>
         </div>
-
         <div class="idea-pills"></div>
-
         <div class="btn-row">
           <button class="btn btn-xs btn-primary btn-make-anim">🎬 Buat Animasi</button>
           <button class="btn btn-xs btn-purple btn-make-prompt">⚡ Buat Prompt</button>
@@ -851,148 +704,76 @@
           <button class="btn btn-xs btn-similar">🔎 Ide Serupa</button>
         </div>
       `;
-
       card.querySelector(".trend-title").textContent = it.topicName;
-      card.querySelector(".trend-meta").textContent = `${it.categoryName} • ${it.sourceName} • Pub: ${formatIsoShort(it.publishedAt)} • Cek: ${formatIsoShort(it.checkedAt)}`;
+      card.querySelector(".trend-meta").textContent = `${it.categoryName} • ${it.sourceName} • Pub: ${formatIsoShort(it.publishedAt)}`;
       card.querySelector(".priority-bar").textContent = `Prioritas: ${it.priority.label} — ${it.priority.reason}`;
       card.querySelector(".trend-tip").textContent = `${it.trendIndicator}. ${pr.conceptDesc}`;
       card.querySelector(".trend-kw").textContent = `EN Keywords: ${pr.keywordsEn}`;
       card.querySelector(".rec-title").textContent = pr.videoTitle;
 
       const pillsWrap = card.querySelector(".idea-pills");
-      (pr.subIdeas || []).slice(0, 4).forEach((si) => {
-        const sp = document.createElement("span");
-        sp.className = "idea-pill";
-        sp.textContent = si;
-        pillsWrap.appendChild(sp);
-      });
-
+      (pr.subIdeas || []).slice(0, 4).forEach((si) => { const sp = document.createElement("span"); sp.className = "idea-pill"; sp.textContent = si; pillsWrap.appendChild(sp); });
       card.querySelector(".btn-make-anim").addEventListener("click", () => applyIdeaToStudio(pr));
       card.querySelector(".btn-make-prompt").addEventListener("click", () => applyIdeaToPrompt(it));
-      card.querySelector(".btn-save-idea").addEventListener("click", () => {
-        const ok = TRD.saveIdea(it);
-        renderTrendDashboard();
-        showToast(ok ? "Ide disimpan ke daftar!" : "Ide ini sudah tersimpan.");
-      });
-      card.querySelector(".btn-mark").addEventListener("click", () => {
-        const marked = TRD.toggleMark(it.id);
-        renderTrendDashboard();
-        showToast(marked ? "Ditandai terpakai!" : "Tanda dihapus");
-      });
-      card.querySelector(".btn-copy-kw").addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(pr.keywordsEn); } catch (e) {}
-        showToast("Keyword Inggris disalin!");
-      });
+      card.querySelector(".btn-save-idea").addEventListener("click", () => { const ok = TRD.saveIdea(it); renderTrendDashboard(); showToast(ok ? "Ide disimpan!" : "Ide sudah tersimpan."); });
+      card.querySelector(".btn-mark").addEventListener("click", () => { const m = TRD.toggleMark(it.id); renderTrendDashboard(); showToast(m ? "Ditandai terpakai!" : "Tanda dihapus"); });
+      card.querySelector(".btn-copy-kw").addEventListener("click", async () => { try { await navigator.clipboard.writeText(pr.keywordsEn); } catch (e) {} showToast("Keyword disalin!"); });
       card.querySelector(".btn-similar").addEventListener("click", () => {
-        const sim = TRD.findSimilarIdeas(it);
-        const links = TRD.getExternalVerificationLinks(pr.keywordsEn);
+        const sim = TRD.findSimilarIdeas(it), links = TRD.getExternalVerificationLinks(pr.keywordsEn);
         pillsWrap.innerHTML = "";
         sim.forEach((txt) => {
-          const b = document.createElement("button");
-          b.className = "idea-pill";
-          b.style.cursor = "pointer";
-          b.textContent = `▶ ${txt}`;
+          const b = document.createElement("button"); b.className = "idea-pill"; b.style.cursor = "pointer"; b.textContent = `▶ ${txt}`;
           b.addEventListener("click", () => applyIdeaToStudio({ ...pr, videoTitle: txt, cssTitle: txt.slice(0, 22).toUpperCase() }));
           pillsWrap.appendChild(b);
         });
         links.slice(0, 4).forEach((lk) => {
-          const a = document.createElement("a");
-          a.className = "idea-pill";
-          a.style.color = "var(--accent)";
-          a.style.textDecoration = "none";
-          a.href = lk.url; a.target = "_blank"; a.rel = "noopener";
-          a.textContent = `↗ ${lk.name}`;
-          pillsWrap.appendChild(a);
+          const a = document.createElement("a"); a.className = "idea-pill"; a.style.color = "var(--accent)"; a.style.textDecoration = "none";
+          a.href = lk.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = `↗ ${lk.name}`; pillsWrap.appendChild(a);
         });
-        showToast("Ide serupa & link verifikasi ditampilkan!");
       });
-
       trendList.appendChild(card);
     });
   }
 
   function renderSavedIdeasList() {
     const saved = TRD.state.savedIdeas;
-    if (!saved.length) {
-      trendList.innerHTML = `<div class="info-note" style="text-align:center;">Belum ada ide tersimpan. Ketuk <strong>💾 Simpan Ide</strong> pada kartu tren mana pun.</div>`;
-      return;
-    }
+    if (!saved.length) { trendList.innerHTML = `<div class="info-note" style="text-align:center;">Belum ada ide tersimpan.</div>`; return; }
     trendList.innerHTML = "";
     saved.forEach((s) => {
-      const card = document.createElement("div");
-      card.className = "trend-card";
-      card.innerHTML = `
-        <div class="trend-head">
-          <div>
-            <div class="trend-title"></div>
-            <div class="trend-meta"></div>
-          </div>
-          <span class="badge-chip b-evergreen">💾 Tersimpan</span>
-        </div>
-        <div class="trend-kw"></div>
-        <div class="btn-row">
-          <button class="btn btn-xs btn-primary btn-open-st">🎬 Buat Animasi</button>
-          <a class="btn btn-xs" href="${s.sourceUrl || "#"}" target="_blank" rel="noopener">🔗 Sumber</a>
-          <button class="btn btn-xs btn-danger btn-del-idea">✕ Hapus</button>
-        </div>
-      `;
+      const card = document.createElement("div"); card.className = "trend-card";
+      card.innerHTML = `<div class="trend-head"><div><div class="trend-title"></div><div class="trend-meta"></div></div><span class="badge-chip b-evergreen">💾 Tersimpan</span></div><div class="trend-kw"></div><div class="btn-row"><button class="btn btn-xs btn-primary btn-open-st">🎬 Buat Animasi</button><a class="btn btn-xs" href="${s.sourceUrl || "#"}" target="_blank" rel="noopener">🔗 Sumber</a><button class="btn btn-xs btn-danger btn-del-idea">✕ Hapus</button></div>`;
       card.querySelector(".trend-title").textContent = s.production.videoTitle;
-      card.querySelector(".trend-meta").textContent = `${s.categoryName} • Disimpan: ${formatIsoShort(s.savedAt)}`;
+      card.querySelector(".trend-meta").textContent = `${s.categoryName} • ${formatIsoShort(s.savedAt)}`;
       card.querySelector(".trend-kw").textContent = s.production.keywordsEn;
       card.querySelector(".btn-open-st").addEventListener("click", () => applyIdeaToStudio(s.production));
-      card.querySelector(".btn-del-idea").addEventListener("click", () => {
-        TRD.removeSavedIdea(s.id);
-        renderTrendDashboard();
-        showToast("Ide dihapus");
-      });
+      card.querySelector(".btn-del-idea").addEventListener("click", () => { TRD.removeSavedIdea(s.id); renderTrendDashboard(); });
       trendList.appendChild(card);
     });
   }
 
   btnRefreshResearch.addEventListener("click", async () => {
-    btnRefreshResearch.disabled = true;
-    btnRefreshResearch.textContent = "⏳ Mengambil data...";
-    try {
-      await TRD.refreshResearch(optTrendPeriod.value);
-      renderTrendDashboard();
-      const total = TRD.state.liveItems.length;
-      showToast(total ? `${total} peluang tren aktual diperbarui!` : "Sumber tidak terjangkau; menampilkan cache/kalender.");
-    } finally {
-      btnRefreshResearch.disabled = false;
-      btnRefreshResearch.textContent = "🔄 Refresh Research";
-    }
+    btnRefreshResearch.disabled = true; btnRefreshResearch.textContent = "⏳ Mengambil data...";
+    try { await TRD.refreshResearch(optTrendPeriod.value); renderTrendDashboard(); showToast(TRD.state.liveItems.length ? `${TRD.state.liveItems.length} tren diperbarui!` : "Sumber tidak terjangkau."); }
+    finally { btnRefreshResearch.disabled = false; btnRefreshResearch.textContent = "🔄 Refresh Research"; }
   });
-
-  optTrendPeriod.addEventListener("change", () => {
-    TRD.state.period = optTrendPeriod.value;
-    btnRefreshResearch.click();
-  });
-
+  optTrendPeriod.addEventListener("change", () => { TRD.state.period = optTrendPeriod.value; btnRefreshResearch.click(); });
   document.querySelectorAll(".pill-btn[data-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".pill-btn[data-filter]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      appState.activeTrendFilter = btn.dataset.filter;
-      renderTrendDashboard();
+      btn.classList.add("active"); appState.activeTrendFilter = btn.dataset.filter; renderTrendDashboard();
     });
   });
-
   trendSearchInput.addEventListener("input", renderTrendDashboard);
-
   $("btnAddCustomTrend").addEventListener("click", () => {
     const t = customTitleInp.value.trim(), k = customKwInp.value.trim();
     if (!t || !k) { showToast("Isi judul & keyword dulu!"); return; }
-    TRD.addCustomKeyword(t, k, customCatInp.value);
-    customTitleInp.value = ""; customKwInp.value = "";
+    TRD.addCustomKeyword(t, k, customCatInp.value); customTitleInp.value = ""; customKwInp.value = "";
     appState.activeTrendFilter = "evergreen";
     document.querySelectorAll(".pill-btn[data-filter]").forEach((b) => b.classList.toggle("active", b.dataset.filter === "evergreen"));
-    renderTrendDashboard();
-    showToast("Keyword pribadi ditambahkan!");
+    renderTrendDashboard(); showToast("Keyword pribadi ditambahkan!");
   });
 
-  // =======================================================================
-  // 6. PROMPT AI GENERATOR (5 ENGINE + 14 STYLE + 14 PALETTE + 15 CAT)
-  // =======================================================================
+  // 6. PROMPT AI GENERATOR (KONTRAK KODE KUSTOM UNTUK SEMUA 6 MODE!)
   function buildAIPrompt() {
     const eng = CFG.ENGINES[pEngine.value] || CFG.ENGINES.svg;
     const cat = CFG.getCategory(pCategory.value);
@@ -1004,14 +785,20 @@
 
     let contract = "";
     if (eng.id === "svg") {
-      contract = `1. Kembalikan HANYA isi JavaScript yang diakhiri: return \`<svg xmlns="http://www.w3.org/2000/svg" width="\${w}" height="\${h}" viewBox="0 0 \${w} \${h}">...</svg>\`;\n2. Variabel otomatis tersedia: w, h, t, progress (0..1), palette (bg, primary, secondary, accent, support), style, rng.`;
+      contract = `1. Berikan HANYA isi kode JavaScript yang diakhiri: return \`<svg xmlns="http://www.w3.org/2000/svg" width="\${w}" height="\${h}" viewBox="0 0 \${w} \${h}">...</svg>\`;\n2. Variabel otomatis tersedia: w, h, t, progress (0..1), palette (bg, primary, secondary, accent, support), style, rng.`;
     } else if (eng.id === "canvas") {
-      contract = `1. Kembalikan HANYA isi JavaScript untuk menggambar 1 frame Canvas 2D (tanpa <html>/<script>/requestAnimationFrame).\n2. Variabel otomatis tersedia: ctx, w, h, t, progress (0..1), palette, style, rng.`;
+      contract = `1. Berikan HANYA isi kode JavaScript untuk menggambar 1 frame Canvas 2D (tanpa <html>/<script>/requestAnimationFrame).\n2. Variabel otomatis tersedia: ctx, w, h, t, progress (0..1), palette, style, rng.`;
+    } else if (eng.id === "css") {
+      contract = `1. Berikan HANYA isi kode JavaScript untuk mode CSS Motion (tipografi kinetik, lower third, atau UI card) yang menggambar pada ctx (atau mengembalikan string HTML/CSS inline).\n2. Variabel otomatis tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, cssConfig (title, subtitle, badge).`;
+    } else if (eng.id === "webgl") {
+      contract = `1. Berikan HANYA isi kode JavaScript Three.js untuk mode WebGL 3D (tanpa membuat WebGLRenderer/Scene baru).\n2. Variabel otomatis tersedia: THREE, scene, camera, group, t, progress (0..1), palette, style, rng, store.\n3. Buat seluruh mesh & material SEKALI SAJA di dalam blok if (!store.ready) { store.ready = true; ... group.add(...); } lalu animasikan rotasi/posisi di luar blok if memakai progress * Math.PI * 2 agar ringan di HP Android.`;
+    } else if (eng.id === "hybrid") {
+      contract = `1. Berikan HANYA isi kode JavaScript untuk mode Hybrid yang menggabungkan beberapa layer.\n2. Variabel otomatis tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, helpers.\n3. Gunakan helpers.drawBg(), helpers.drawCanvas(), helpers.drawSvg(), helpers.drawWebgl(), helpers.drawCss(), atau helpers.drawAssets() lalu tambahkan efek kustom di ctx.`;
     } else {
-      contract = `1. Jelaskan konsep komposisi ${eng.name} (${eng.desc}) sekaligus berikan kode JavaScript Canvas/SVG pendukung yang kompatibel dengan Motion Studio v7.0 (variabel ctx, w, h, t, progress, palette).`;
+      contract = `1. Berikan HANYA isi kode JavaScript untuk mode Aset PNG.\n2. Variabel otomatis tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, layers, helpers.\n3. Panggil helpers.drawBg() lalu animasikan setiap gambar unggahan pengguna di dalam array layers memakai helpers.drawLayer(layer, { x, y, scale, rotation, opacity }) atau tambahkan efek di belakang/depan PNG.`;
     }
 
-    promptOutput.value = `Buatkan animasi microstock komersial berstandar tinggi untuk Motion Studio v7.0.
+    promptOutput.value = `Buatkan kode animasi microstock siap tempel untuk Motion Studio v7.3.
 
 SPESIFIKASI PRODUKSI:
 - Animation Engine: ${eng.name}
@@ -1021,11 +808,11 @@ SPESIFIKASI PRODUKSI:
 - Palet Warna (${pal.name}): ${pal.promptDesc}
 - Output Target: ${dims.w}×${dims.h}, ${appState.fps} FPS, Durasi ${appState.dur} detik, Seamless Loop${extra ? `\n- Catatan Tambahan: ${extra}` : ""}
 
-ATURAN TEKNIS WAJIB:
+ATURAN TEKNIS WAJIB (JANGAN DILANGGAR):
 ${contract}
-3. Wajib SEAMLESS LOOP sempurna menggunakan Math.sin(progress * Math.PI * 2) / Math.cos(progress * Math.PI * 2).
-4. Hindari elemen berhak cipta, logo merek nyata, atau filter blur berat agar mulus di smartphone Android.
-5. Gunakan komposisi bersih yang siap dijual di Adobe Stock, Pond5, Freepik, atau Vecteezy.`;
+4. Wajib SEAMLESS LOOP sempurna menggunakan Math.sin(progress * Math.PI * 2) / Math.cos(progress * Math.PI * 2).
+5. Hindari elemen berhak cipta, logo merek nyata, atau efek berat agar mulus di smartphone Android.
+6. Kembalikan dalam 1 blok kode JavaScript siap tempel.`;
   }
 
   [pEngine, pCategory, pStyle, pPalette].forEach((el) => el.addEventListener("change", buildAIPrompt));
@@ -1036,27 +823,17 @@ ${contract}
     showToast("Prompt disalin!");
   });
 
-  // =======================================================================
   // 7. SETTING, RENDER, SEED BATCH & BULK FILE RENDER
-  // =======================================================================
   function updateSummaryAndWarnings() {
     const resInfo = RND.applyResolution(appState.resPreset, appState.previewQual, false);
-    const fmt = RND.getFormatInfo();
-    const cap = RND.checkDeviceCapability(appState.resPreset, appState.fps, appState.mode);
-    const mbps = Math.round(appState.bitrate / 1000000);
-
+    const fmt = RND.getFormatInfo(), cap = RND.checkDeviceCapability(appState.resPreset, appState.fps, appState.mode);
     sumDim.textContent = `${(CFG.ENGINES[appState.mode] || {}).short} • ${resInfo.targetWidth}×${resInfo.targetHeight}`;
     sumTime.textContent = `${appState.dur}s • ${appState.fps} FPS • ${appState.speed}x`;
     sumFormat.textContent = fmt.label;
-    sumBitrate.textContent = `${mbps} Mbps • Seed #${appState.seed}`;
-
+    sumBitrate.textContent = `${Math.round(appState.bitrate / 1000000)} Mbps • Seed #${appState.seed}`;
     [deviceWarningBox, renderWarningBox].forEach((box) => {
-      if (cap.message) {
-        box.style.display = "block";
-        box.textContent = (cap.level === "danger" ? "⛔ " : "⚠️ ") + cap.message;
-      } else {
-        box.style.display = "none";
-      }
+      if (cap.message) { box.style.display = "block"; box.textContent = (cap.level === "danger" ? "⛔ " : "⚠️ ") + cap.message; }
+      else box.style.display = "none";
     });
     RND.drawFrameNow(buildRenderStateSnapshot());
   }
@@ -1066,28 +843,21 @@ ${contract}
     appState.dur = Math.max(5, Math.min(60, parseInt(optDuration.value, 10) || 10));
     appState.fps = parseInt(optFps.value, 10) || 30;
     appState.previewQual = optPreviewQual.value;
-    appState.speed = parseFloat(optSpeed.value) || 1;
-    valSpeed.textContent = `${appState.speed}x`;
+    appState.speed = parseFloat(optSpeed.value) || 1; valSpeed.textContent = `${appState.speed}x`;
     appState.seed = parseInt(optSeed.value, 10) || 1337;
     appState.seamless = optSeamless.checked;
     appState.bgOpt = { mode: optBgMode.value, color: optBgColor.value };
     appState.bitrate = parseInt(optBitrate.value, 10) || 16000000;
-    appState.grain = parseInt(optGrain.value, 10) || 0;
-    grainLabel.textContent = `${appState.grain}%`;
-    updateSummaryAndWarnings();
-    saveAutoState();
+    appState.grain = parseInt(optGrain.value, 10) || 0; grainLabel.textContent = `${appState.grain}%`;
+    updateSummaryAndWarnings(); saveAutoState();
   }
-
   [optResPreset, optDuration, optFps, optPreviewQual, optSpeed, optSeed, optSeamless, optBgMode, optBgColor, optBitrate, optGrain].forEach((el) => {
-    el.addEventListener("input", syncSettingsFromUI);
-    el.addEventListener("change", syncSettingsFromUI);
+    el.addEventListener("input", syncSettingsFromUI); el.addEventListener("change", syncSettingsFromUI);
   });
 
   function rollNewSeed() {
     appState.seed = Math.floor(1000 + Math.random() * 89999);
-    optSeed.value = appState.seed;
-    updateSummaryAndWarnings();
-    saveAutoState();
+    optSeed.value = appState.seed; updateSummaryAndWarnings(); saveAutoState();
     showToast(`Seed diacak: #${appState.seed}`);
   }
   $("btnRollSeed").addEventListener("click", rollNewSeed);
@@ -1096,94 +866,59 @@ ${contract}
   function setRenderBusyUI(busy) {
     statusBadge.textContent = busy ? "● Merekam" : (RND.isPlaying() ? "Berjalan" : "Jeda");
     statusBadge.classList.toggle("recording", busy);
-    btnStartRender.disabled = busy;
-    btnStartSeedBatch.disabled = busy;
+    btnStartRender.disabled = busy; btnStartSeedBatch.disabled = busy;
     btnStartBulk.disabled = busy || !appState.bulkQueue.length;
-    btnCancelRender.style.display = busy ? "inline-flex" : "none";
-    btnPlayPause.disabled = busy;
+    btnCancelRender.style.display = busy ? "inline-flex" : "none"; btnPlayPause.disabled = busy;
   }
 
   async function runSingleRender(prefixOverride) {
-    if (appState.mode === "asset" && !ENG.asset.store.layers.length) {
-      alert("Upload minimal 1 gambar di tab Studio (Aset PNG) terlebih dahulu.");
-      return { ok: false };
+    if (appState.mode === "asset" && !isCustomOn("asset") && !ENG.asset.store.layers.length) {
+      alert("Upload minimal 1 gambar di tab Studio (Aset PNG) terlebih dahulu."); return { ok: false };
     }
-    if ((appState.mode === "canvas" || appState.mode === "svg") && appState.useCustomCode && !compileActiveCustomCode()) {
-      alert("Kode kustom masih error. Periksa tab Studio.");
-      return { ok: false };
+    if (isCustomOn(appState.mode) && !compileActiveCustomCode()) {
+      alert("Kode kustom masih error. Periksa tab Studio."); return { ok: false };
     }
-
-    setRenderBusyUI(true);
-    resultBox.style.display = "none";
-    appState.lastRenderedFile = null;
-    btnShareVideo.style.display = "none";
-
+    setRenderBusyUI(true); resultBox.style.display = "none"; appState.lastRenderedFile = null; btnShareVideo.style.display = "none";
     const res = await RND.renderVideoAsync({
-      presetId: appState.resPreset,
-      fps: appState.fps,
-      bitrate: appState.bitrate,
-      dur: appState.dur,
+      presetId: appState.resPreset, fps: appState.fps, bitrate: appState.bitrate, dur: appState.dur,
       filePrefix: prefixOverride || `ms7-${appState.mode}-${appState.styleId}-s${appState.seed}`,
-      onProgress: (pct) => {
-        progressBar.style.width = `${pct}%`;
-        progressText.textContent = `Merekam ${appState.mode.toUpperCase()}... ${pct}%`;
-      }
+      onProgress: (pct) => { progressBar.style.width = `${pct}%`; progressText.textContent = `Merekam ${appState.mode.toUpperCase()}... ${pct}%`; }
     });
-
     setRenderBusyUI(false);
-
     if (!res.ok) {
-      progressBar.style.width = "0%";
-      progressText.textContent = res.cancelled ? "Render dibatalkan." : (res.reason || "Gagal merekam.");
-      if (!res.cancelled && res.reason) alert(res.reason);
-      return res;
+      progressBar.style.width = "0%"; progressText.textContent = res.cancelled ? "Render dibatalkan." : (res.reason || "Gagal merekam.");
+      if (!res.cancelled && res.reason) alert(res.reason); return res;
     }
-
     resultTitle.textContent = `✅ Selesai! (${res.sizeMB} MB • ${res.formatLabel})`;
-    resultVideo.src = res.url;
-    downloadBtn.href = res.url;
-    downloadBtn.download = res.fileName;
-    resultBox.style.display = "flex";
-    progressText.textContent = "Selesai! Video siap diunduh (100%)";
-
-    if (res.fileObj && navigator.canShare && navigator.canShare({ files: [res.fileObj] })) {
-      appState.lastRenderedFile = res.fileObj;
-      btnShareVideo.style.display = "inline-flex";
-    }
+    resultVideo.src = res.url; downloadBtn.href = res.url; downloadBtn.download = res.fileName;
+    resultBox.style.display = "flex"; progressText.textContent = "Selesai! Video siap diunduh (100%)";
+    if (res.fileObj && navigator.canShare && navigator.canShare({ files: [res.fileObj] })) { appState.lastRenderedFile = res.fileObj; btnShareVideo.style.display = "inline-flex"; }
     downloadBtn.click();
     return res;
   }
 
   btnStartRender.addEventListener("click", () => runSingleRender());
   btnCancelRender.addEventListener("click", () => RND.cancelRender());
-  btnShareVideo.addEventListener("click", async () => {
-    if (!appState.lastRenderedFile) return;
-    try { await navigator.share({ files: [appState.lastRenderedFile], title: "Hasil Motion Studio v7.0" }); } catch (e) {}
-  });
+  btnShareVideo.addEventListener("click", async () => { if (appState.lastRenderedFile) try { await navigator.share({ files: [appState.lastRenderedFile], title: "Hasil Motion Studio v7.3" }); } catch (e) {} });
 
-  // BATCH VARIASI SEED (OTOMATIS RENDER N VARIASI BERBEDA)
   btnStartSeedBatch.addEventListener("click", async () => {
     const count = Math.max(2, Math.min(5, parseInt(optBatchCount.value, 10) || 3));
     RND.setBatchRunning(true);
     for (let i = 1; i <= count; i++) {
       if (RND.isBatchAborted()) break;
-      appState.seed = Math.floor(1000 + Math.random() * 89999);
-      optSeed.value = appState.seed;
+      appState.seed = Math.floor(1000 + Math.random() * 89999); optSeed.value = appState.seed;
       progressText.textContent = `Batch Variasi ${i}/${count} (Seed #${appState.seed})...`;
       const r = await runSingleRender(`batch-${i}-${appState.mode}-seed${appState.seed}`);
       if (!r.ok) break;
       await new Promise((done) => setTimeout(done, 700));
     }
-    RND.setBatchRunning(false);
-    showToast("Batch Variasi Seed selesai!");
+    RND.setBatchRunning(false); showToast("Batch Variasi Seed selesai!");
   });
 
-  // BULK FILE RENDER (.TXT / .JS / .SVG)
   function renderBulkList() {
     bulkList.innerHTML = "";
     appState.bulkQueue.forEach((it) => {
-      const row = document.createElement("div");
-      row.className = "bulk-item";
+      const row = document.createElement("div"); row.className = "bulk-item";
       const cls = it.status === "Selesai" ? "done" : (it.status === "Merekam" ? "active" : (it.status === "Error" ? "err" : ""));
       row.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:68%;"></span><span class="bulk-status ${cls}">${it.status}</span>`;
       row.firstElementChild.textContent = `[${it.mode.toUpperCase()}] ${it.name}`;
@@ -1197,68 +932,47 @@ ${contract}
     appState.bulkQueue = [];
     for (const f of Array.from(e.target.files || [])) {
       const text = await f.text();
-      appState.bulkQueue.push({
-        name: f.name.replace(/\.(txt|js|svg)$/i, ""),
-        mode: (/\.svg$/i.test(f.name) || /<svg\b/i.test(text)) ? "svg" : "canvas",
-        code: text,
-        status: "Menunggu"
-      });
+      appState.bulkQueue.push({ name: f.name.replace(/\.(txt|js|svg)$/i, ""), mode: (/\.svg$/i.test(f.name) || /<svg\b/i.test(text)) ? "svg" : "canvas", code: text, status: "Menunggu" });
     }
     renderBulkList();
   });
-
-  btnClearBulk.addEventListener("click", () => {
-    if (RND.isBatchRunning()) return;
-    appState.bulkQueue = []; bulkFileInput.value = ""; renderBulkList();
-  });
-
+  btnClearBulk.addEventListener("click", () => { if (!RND.isBatchRunning()) { appState.bulkQueue = []; bulkFileInput.value = ""; renderBulkList(); } });
   btnStartBulk.addEventListener("click", async () => {
     if (!appState.bulkQueue.length) return;
     RND.setBatchRunning(true);
     for (let i = 0; i < appState.bulkQueue.length; i++) {
       if (RND.isBatchAborted()) break;
-      const item = appState.bulkQueue[i];
-      item.status = "Merekam"; renderBulkList();
-      codeInput.value = item.code;
-      appState.useCustomCode = true;
+      const item = appState.bulkQueue[i]; item.status = "Merekam"; renderBulkList();
+      codeInput.value = item.code; appState.customEnabled[item.mode] = true;
       setMode(item.mode, { skipSaveDraft: true, keepCodeInput: true });
       if (!compileActiveCustomCode()) { item.status = "Error"; renderBulkList(); continue; }
       const r = await runSingleRender(item.name);
       item.status = r.ok ? "Selesai" : "Error"; renderBulkList();
       await new Promise((done) => setTimeout(done, 700));
     }
-    RND.setBatchRunning(false);
-    showToast("Antrean Bulk selesai!");
+    RND.setBatchRunning(false); showToast("Antrean Bulk selesai!");
   });
 
-  // =======================================================================
   // 8. SAVE / LOAD PROJECTS & BACKUP / RESTORE JSON
-  // =======================================================================
-  function saveAutoState() {
-    try { localStorage.setItem(KEY_AUTO, JSON.stringify(appState)); } catch (e) {}
-  }
+  function saveAutoState() { try { localStorage.setItem(KEY_AUTO, JSON.stringify(appState)); } catch (e) {} }
 
   function loadAutoState() {
     try {
-      const raw = localStorage.getItem(KEY_AUTO);
-      if (!raw) return;
+      const raw = localStorage.getItem(KEY_AUTO); if (!raw) return;
       const d = JSON.parse(raw);
       if (d.mode && CFG.ENGINES[d.mode]) appState.mode = d.mode === "asset" ? "canvas" : d.mode;
       if (d.categoryId && CFG.CATEGORIES[d.categoryId]) appState.categoryId = d.categoryId;
       if (d.styleId && CFG.STYLES[d.styleId]) appState.styleId = d.styleId;
       if (d.paletteId && CFG.PALETTES[d.paletteId]) appState.paletteId = d.paletteId;
-      if (typeof d.useCustomCode === "boolean") appState.useCustomCode = d.useCustomCode;
+      if (d.customEnabled) appState.customEnabled = { ...appState.customEnabled, ...d.customEnabled };
+      else if (typeof d.useCustomCode === "boolean") appState.customEnabled[appState.mode] = d.useCustomCode;
       if (d.drafts) appState.drafts = { ...appState.drafts, ...d.drafts };
-      if (d.seed) appState.seed = d.seed;
-      if (d.speed) appState.speed = d.speed;
+      if (d.seed) appState.seed = d.seed; if (d.speed) appState.speed = d.speed;
       if (typeof d.seamless === "boolean") appState.seamless = d.seamless;
-      if (d.dur) appState.dur = d.dur;
-      if (d.fps) appState.fps = d.fps;
+      if (d.dur) appState.dur = d.dur; if (d.fps) appState.fps = d.fps;
       if (d.resPreset && RND.RESOLUTION_PRESETS[d.resPreset]) appState.resPreset = d.resPreset;
-      if (d.previewQual) appState.previewQual = d.previewQual;
-      if (d.bitrate) appState.bitrate = d.bitrate;
-      if (d.grain !== undefined) appState.grain = d.grain;
-      if (d.bgOpt) appState.bgOpt = d.bgOpt;
+      if (d.previewQual) appState.previewQual = d.previewQual; if (d.bitrate) appState.bitrate = d.bitrate;
+      if (d.grain !== undefined) appState.grain = d.grain; if (d.bgOpt) appState.bgOpt = d.bgOpt;
       if (d.cssConfig) appState.cssConfig = { ...appState.cssConfig, ...d.cssConfig };
       if (d.webglConfig) appState.webglConfig = { ...appState.webglConfig, ...d.webglConfig };
       if (d.hybridConfig) appState.hybridConfig = { ...appState.hybridConfig, ...d.hybridConfig };
@@ -1269,27 +983,13 @@ ${contract}
 
   function renderProjectList() {
     const list = getProjects();
-    if (!list.length) {
-      projectList.innerHTML = `<div style="font-size:11px; color:var(--text-muted); text-align:center; padding:8px;">Belum ada proyek tersimpan.</div>`;
-      return;
-    }
+    if (!list.length) { projectList.innerHTML = `<div style="font-size:11px; color:var(--text-muted); text-align:center; padding:8px;">Belum ada proyek tersimpan.</div>`; return; }
     projectList.innerHTML = "";
     list.forEach((p) => {
       const pm = p.mode || "canvas";
-      const row = document.createElement("div");
-      row.className = "project-item";
-      row.innerHTML = `
-        <div class="project-meta">
-          <div class="project-name"><span class="mini-tag ${pm !== "canvas" ? pm : ""}">${pm.toUpperCase()}</span><span class="pt" style="overflow:hidden; text-overflow:ellipsis;"></span></div>
-          <div class="project-date"></div>
-        </div>
-        <div style="display:flex; gap:5px;">
-          <button class="btn btn-primary btn-xs btn-open">Buka</button>
-          <button class="btn btn-danger btn-xs btn-del">✕</button>
-        </div>
-      `;
-      row.querySelector(".pt").textContent = p.name;
-      row.querySelector(".project-date").textContent = p.date || "";
+      const row = document.createElement("div"); row.className = "project-item";
+      row.innerHTML = `<div class="project-meta"><div class="project-name"><span class="mini-tag ${pm !== "canvas" ? pm : ""}">${pm.toUpperCase()}</span><span class="pt" style="overflow:hidden; text-overflow:ellipsis;"></span></div><div class="project-date"></div></div><div style="display:flex; gap:5px;"><button class="btn btn-primary btn-xs btn-open">Buka</button><button class="btn btn-danger btn-xs btn-del">✕</button></div>`;
+      row.querySelector(".pt").textContent = p.name; row.querySelector(".project-date").textContent = p.date || "";
       row.querySelector(".btn-open").addEventListener("click", () => {
         if (p.styleId && CFG.STYLES[p.styleId]) { appState.styleId = p.styleId; optStyle.value = p.styleId; }
         if (p.paletteId && CFG.PALETTES[p.paletteId]) { appState.paletteId = p.paletteId; optPalette.value = p.paletteId; }
@@ -1297,19 +997,12 @@ ${contract}
         if (p.cssConfig) { appState.cssConfig = p.cssConfig; cssPreset.value = p.cssConfig.preset; cssTitle.value = p.cssConfig.title; cssSubtitle.value = p.cssConfig.subtitle; cssBadge.value = p.cssConfig.badge; }
         if (p.webglConfig) { appState.webglConfig = p.webglConfig; webglPreset.value = p.webglConfig.preset; webglWireframe.checked = Boolean(p.webglConfig.wireframe); }
         if (p.hybridConfig) { appState.hybridConfig = p.hybridConfig; hybridCombo.value = p.hybridConfig.combo; }
-        if (p.code) {
-          codeInput.value = p.code;
-          appState.useCustomCode = true;
-        } else {
-          appState.useCustomCode = false;
-        }
+        if (p.code) { codeInput.value = p.code; appState.customEnabled[pm] = true; }
+        else { appState.customEnabled[pm] = false; }
         setMode(pm, { skipSaveDraft: true, keepCodeInput: Boolean(p.code) });
         showToast(`Membuka "${p.name}"`);
       });
-      row.querySelector(".btn-del").addEventListener("click", () => {
-        try { localStorage.setItem(KEY_PROJ, JSON.stringify(getProjects().filter((x) => x.id !== p.id))); } catch (e) {}
-        renderProjectList();
-      });
+      row.querySelector(".btn-del").addEventListener("click", () => { try { localStorage.setItem(KEY_PROJ, JSON.stringify(getProjects().filter((x) => x.id !== p.id))); } catch (e) {} renderProjectList(); });
       projectList.appendChild(row);
     });
   }
@@ -1318,138 +1011,74 @@ ${contract}
     const name = projectNameInput.value.trim() || `${appState.mode.toUpperCase()} ${new Date().toLocaleTimeString("id-ID")}`;
     const list = getProjects();
     list.unshift({
-      id: Date.now(),
-      name,
-      mode: appState.mode === "asset" ? "canvas" : appState.mode,
-      styleId: appState.styleId,
-      paletteId: appState.paletteId,
-      seed: appState.seed,
-      cssConfig: { ...appState.cssConfig },
-      webglConfig: { ...appState.webglConfig },
-      hybridConfig: { ...appState.hybridConfig },
-      code: appState.useCustomCode ? ENG.cleanCodeFromAI(codeInput.value) : "",
+      id: Date.now(), name, mode: appState.mode,
+      styleId: appState.styleId, paletteId: appState.paletteId, seed: appState.seed,
+      cssConfig: { ...appState.cssConfig }, webglConfig: { ...appState.webglConfig }, hybridConfig: { ...appState.hybridConfig },
+      code: isCustomOn(appState.mode) ? ENG.cleanCodeFromAI(codeInput.value) : "",
       date: new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
     });
-    try {
-      localStorage.setItem(KEY_PROJ, JSON.stringify(list.slice(0, 60)));
-      projectNameInput.value = "";
-      renderProjectList();
-      showToast(`"${name}" tersimpan!`);
-    } catch (e) {
-      alert("Penyimpanan browser penuh. Backup ke JSON lalu hapus proyek lama.");
-    }
+    try { localStorage.setItem(KEY_PROJ, JSON.stringify(list.slice(0, 60))); projectNameInput.value = ""; renderProjectList(); showToast(`"${name}" tersimpan!`); }
+    catch (e) { alert("Penyimpanan browser penuh. Backup ke JSON lalu hapus proyek lama."); }
   });
 
   $("btnBackupJson").addEventListener("click", () => {
-    const payload = {
-      app: "Motion Studio", version: "7.0", exportedAt: new Date().toISOString(),
-      projects: getProjects(),
-      markedKeywords: Array.from(TRD.state.markedIds),
-      customKeywords: TRD.state.customTrends,
-      savedIdeas: TRD.state.savedIdeas
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = `motion-studio-v7-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("Backup JSON v7.0 diunduh!");
+    const payload = { app: "Motion Studio", version: "7.3", exportedAt: new Date().toISOString(), projects: getProjects(), markedKeywords: Array.from(TRD.state.markedIds), customKeywords: TRD.state.customTrends, savedIdeas: TRD.state.savedIdeas };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = `motion-studio-v7-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Backup JSON diunduh!");
   });
 
   $("btnRestoreJson").addEventListener("click", () => importJsonInput.click());
   importJsonInput.addEventListener("change", async (e) => {
-    const f = e.target.files && e.target.files[0];
-    if (!f) return;
+    const f = e.target.files && e.target.files[0]; if (!f) return;
     try {
       const parsed = JSON.parse(await f.text());
       const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.projects) ? parsed.projects : []);
-      const cur = getProjects();
-      const ids = new Set(cur.map((x) => x.id));
+      const cur = getProjects(), ids = new Set(cur.map((x) => x.id));
       let added = 0;
-      incoming.forEach((p, idx) => {
-        if (p && p.name) {
-          const nid = ids.has(p.id) ? (Date.now() + idx) : (p.id || Date.now() + idx);
-          cur.unshift({ ...p, id: nid });
-          added++;
-        }
-      });
+      incoming.forEach((p, idx) => { if (p && p.name) { cur.unshift({ ...p, id: ids.has(p.id) ? (Date.now() + idx) : (p.id || Date.now() + idx) }); added++; } });
       localStorage.setItem(KEY_PROJ, JSON.stringify(cur.slice(0, 60)));
       if (Array.isArray(parsed.markedKeywords)) parsed.markedKeywords.forEach((id) => TRD.state.markedIds.add(id));
-      if (Array.isArray(parsed.savedIdeas)) {
-        const sIds = new Set(TRD.state.savedIdeas.map((s) => s.id));
-        parsed.savedIdeas.forEach((s) => { if (s && !sIds.has(s.id)) TRD.state.savedIdeas.push(s); });
-      }
-      TRD.saveLocalData();
-      renderProjectList();
-      renderTrendDashboard();
-      showToast(`Restore berhasil (+${added} proyek)!`);
-    } catch (err) {
-      alert("Gagal Restore JSON: " + err.message);
-    } finally {
-      importJsonInput.value = "";
-    }
+      if (Array.isArray(parsed.savedIdeas)) { const sIds = new Set(TRD.state.savedIdeas.map((s) => s.id)); parsed.savedIdeas.forEach((s) => { if (s && !sIds.has(s.id)) TRD.state.savedIdeas.push(s); }); }
+      TRD.saveLocalData(); renderProjectList(); renderTrendDashboard(); showToast(`Restore berhasil (+${added} proyek)!`);
+    } catch (err) { alert("Gagal Restore JSON: " + err.message); }
+    finally { importJsonInput.value = ""; }
   });
 
-   // PLAYER BUTTONS
-  if (btnPlayPause) {
-    btnPlayPause.onclick = function (e) {
-      e.preventDefault();
-      try {
-        if (RND.isRendering && RND.isRendering()) return;
-        const next = !RND.isPlaying();
-        RND.setPlaying(next);
-        btnPlayPause.textContent = next ? "⏸ Pause" : "▶ Play";
-        statusBadge.textContent = next ? "Berjalan" : "Jeda";
-        showToast(next ? "Animasi dilanjutkan" : "Animasi dijeda");
-      } catch (err) {
-        alert("Error Pause: " + err.message);
-      }
+  // PLAYER BUTTONS (Aman dari double-toggle jika index.html sudah memakai onclick="window.msTogglePlay()")
+  if (btnPlayPause && !btnPlayPause.getAttribute("onclick")) {
+    btnPlayPause.onclick = () => {
+      if (RND.isRendering()) return;
+      const next = !RND.isPlaying();
+      RND.setPlaying(next);
+      btnPlayPause.textContent = next ? "⏸ Pause" : "▶ Play";
+      statusBadge.textContent = next ? "Berjalan" : "Jeda";
     };
   }
-
   btnRestart.addEventListener("click", () => RND.restartTime(buildRenderStateSnapshot()));
 
-  // =======================================================================
-  // 9. BOOTSTRAP APLIKASI v7.0
-  // =======================================================================
+  // 9. BOOTSTRAP
   initDropdowns();
   loadAutoState();
-
-  // Sinkronkan UI awal dari state tersimpan
-  optCategory.value = appState.categoryId;
-  optStyle.value = appState.styleId;
-  optPalette.value = appState.paletteId;
-  optResPreset.value = appState.resPreset;
-  optDuration.value = appState.dur;
-  optFps.value = appState.fps;
-  optPreviewQual.value = appState.previewQual;
-  optSpeed.value = appState.speed; valSpeed.textContent = `${appState.speed}x`;
-  optSeed.value = appState.seed;
-  optSeamless.checked = appState.seamless;
-  optBgMode.value = appState.bgOpt.mode;
-  optBgColor.value = appState.bgOpt.color;
-  optBitrate.value = appState.bitrate;
-  optGrain.value = appState.grain; grainLabel.textContent = `${appState.grain}%`;
-
-  cssPreset.value = appState.cssConfig.preset;
-  cssTitle.value = appState.cssConfig.title;
-  cssSubtitle.value = appState.cssConfig.subtitle;
-  cssBadge.value = appState.cssConfig.badge;
-  webglPreset.value = appState.webglConfig.preset;
-  webglWireframe.checked = Boolean(appState.webglConfig.wireframe);
+  optCategory.value = appState.categoryId; optStyle.value = appState.styleId; optPalette.value = appState.paletteId;
+  optResPreset.value = appState.resPreset; optDuration.value = appState.dur; optFps.value = appState.fps;
+  optPreviewQual.value = appState.previewQual; optSpeed.value = appState.speed; valSpeed.textContent = `${appState.speed}x`;
+  optSeed.value = appState.seed; optSeamless.checked = appState.seamless;
+  optBgMode.value = appState.bgOpt.mode; optBgColor.value = appState.bgOpt.color;
+  optBitrate.value = appState.bitrate; optGrain.value = appState.grain; grainLabel.textContent = `${appState.grain}%`;
+  cssPreset.value = appState.cssConfig.preset; cssTitle.value = appState.cssConfig.title;
+  cssSubtitle.value = appState.cssConfig.subtitle; cssBadge.value = appState.cssConfig.badge;
+  webglPreset.value = appState.webglConfig.preset; webglWireframe.checked = Boolean(appState.webglConfig.wireframe);
   hybridCombo.value = appState.hybridConfig.combo;
-  codeInput.value = appState.drafts[appState.mode] || ENG.getSampleCode("canvas");
+  codeInput.value = appState.drafts[appState.mode] || ENG.getSampleCode(appState.mode);
 
   RND.init(canvas, {
     getState: buildRenderStateSnapshot,
     onTick: (cur, dur) => {
       timeDisplay.textContent = `${cur.toFixed(1)}s / ${dur.toFixed(1)}s`;
       const err = ENG.getLastError();
-      if (err) {
-        showCodeError(err);
-        ENG.clearLastError();
-      }
+      if (err) { showCodeError(err); ENG.clearLastError(); }
     }
   });
 
@@ -1458,9 +1087,7 @@ ${contract}
   renderTrendDashboard();
   buildAIPrompt();
 
-  // Muat sinyal riset real-time secara otomatis di latar belakang saat pertama kali dibuka online
   if (navigator.onLine) {
     TRD.refreshResearch(appState.period).then(() => renderTrendDashboard());
   }
 })();
-  
