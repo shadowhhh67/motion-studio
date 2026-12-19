@@ -540,7 +540,7 @@ FORMAT JAWABAN WAJIB:
 
   // Bootstrap Awal
   initAdobeCategories();
-    // Pemulihan otomatis antrean CSV lama dari v6.0 di localStorage
+  // Pemulihan otomatis antrean CSV lama dari v6.0 di localStorage
   function recoverOldV6Queue() {
     const skipKeys = new Set([
       KEY_QUEUE, "ms_v2_projects", "ms_v5_marked", "ms_v5_custom_trends",
@@ -594,7 +594,7 @@ FORMAT JAWABAN WAJIB:
     }
   }
   recoverOldV6Queue();
-  
+
   renderQueue();
   updateCounters();
 
@@ -603,4 +603,94 @@ FORMAT JAWABAN WAJIB:
     generateAutoMetadata,
     exportQueue: () => loadQueue()
   };
+
+  })();
+  
+// === EXPORT KHUSUS VECTEEZY (v7.4 MANDIRI) ===
+(function () {
+  function getQueueSafe() {
+    let best = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k));
+        const arr = Array.isArray(parsed)
+          ? parsed
+          : (parsed && (Array.isArray(parsed.queue) ? parsed.queue : (Array.isArray(parsed.items) ? parsed.items : null)));
+        if (arr && arr.length > 0 && typeof arr[0] === "object" && arr[0] !== null) {
+          const s = arr[0];
+          const hasFile = ("filename" in s || "fileName" in s || "Filename" in s || "file" in s);
+          const hasMeta = ("title" in s || "Title" in s || "keywords" in s || "Keywords" in s || "kw" in s);
+          if (hasFile && hasMeta) {
+            if (/csv|meta|queue/i.test(k)) return arr;
+            if (arr.length > best.length) best = arr;
+          }
+        }
+      } catch (e) {}
+    }
+    return best;
+  }
+
+  function cleanVecText(str) {
+    return String(str || "").replace(/[,;"\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function cleanVecKeywords(raw) {
+    const text = Array.isArray(raw) ? raw.join(",") : String(raw || "");
+    const arr = text.split(/[,;\n]+/)
+      .map((k) => k.toLowerCase().replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, " ").trim())
+      .filter((k) => k.length > 1);
+    return Array.from(new Set(arr)).slice(0, 48).join(", ");
+  }
+
+  function csvCell(v) {
+    const s = String(v || "");
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  window.msExportVecteezyCsv = function () {
+    try {
+      const q = getQueueSafe();
+      if (!q || !q.length) {
+        alert("Antrean CSV masih kosong. Tekan '+ Tambah Baris Ini ke Antrean CSV' dulu.");
+        return;
+      }
+      const lines = ["Filename,Title,Description,Keywords,License"];
+      q.forEach((it) => {
+        const fn = String(it.filename || it.fileName || it.Filename || it.file || "motion-video.mp4").trim();
+        const title = cleanVecText(it.title || it.Title || fn.replace(/\.[^/.]+$/, "")).slice(0, 180);
+        const desc = cleanVecText(it.description || it.desc || it.Description || `${title} seamless loop motion graphics animation`).slice(0, 300);
+        const kw = cleanVecKeywords(it.keywords || it.Keywords || it.kw || it.tags || "motion graphics, seamless loop, animation, background, modern");
+        lines.push([fn, title, desc, kw, "pro"].map(csvCell).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `vecteezy-metadata-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      const toast = document.getElementById("toast");
+      if (toast) {
+        toast.textContent = `CSV Vecteezy (${q.length} video) diunduh!`;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2300);
+      }
+    } catch (err) {
+      alert("Error CSV Vecteezy: " + err.message);
+    }
+  };
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    if (btn.id === "btnExportVecteezyCsv" || /csv\s*vecteezy/i.test(btn.textContent || "")) {
+      e.preventDefault();
+      window.msExportVecteezyCsv();
+    }
+  });
 })();
