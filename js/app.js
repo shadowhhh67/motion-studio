@@ -66,6 +66,35 @@
 
   const pEngine = $("pEngine"), pCategory = $("pCategory"), pStyle = $("pStyle");
   const pPalette = $("pPalette"), pTheme = $("pTheme"), pExtra = $("pExtra"), promptOutput = $("promptOutput");
+    const pSubTheme = $("pSubTheme");
+  const pBgStyle = $("pBgStyle");
+
+  const SUB_THEMES = {
+    tech_ai: ["AI Data Center & Server", "Neural Network Nodes", "Cybersecurity Shield", "Cloud Computing", "Quantum Core", "Futuristic HUD Interface"],
+    business: ["Corporate Growth Analytics", "Fintech & Stock Trading", "Startup Pitch Infographic", "Global Supply Chain", "Digital Marketing Funnel", "KPI Dashboard UI"],
+    education: ["Online Course", "E-Learning", "Back to School", "Education Technology", "Graduation", "Reading & Study", "Digital Library & Audiobook"],
+    healthcare: ["Medical Technology", "Hospital Service", "Doctor Appointment", "Mental Health & Wellness", "DNA Biotech Research", "Health Telemetry Monitor"],
+    seasonal: ["Lunar New Year & Lanterns", "Ramadan & Eid Mosque", "Christmas Winter Night", "New Year Fireworks", "Valentine Floating Hearts", "Spring Easter Pastel"],
+    nature: ["Lo-Fi Nightscape City", "Northern Lights Camping", "Koi Pond & Lotus", "Tropical Beach Sunrise", "Renewable Solar & Wind", "Cozy Rainy Window"],
+    lifestyle: ["Isometric Cozy Gaming Room", "Cozy Lo-Fi Bedroom", "Online Shopping & E-Commerce", "Smart Shopping Cart", "Coffee Shop Minimalist", "Workspace Desk Setup"],
+    abstract: ["Luxury Golden Waves", "Liquid 3D Morphing", "Neon Cyberpunk Grid", "Soft Bokeh Particles", "Minimalist Geometric Loop", "Retro Synthwave Sun"]
+  };
+
+  function refreshSubThemes() {
+    if (!pSubTheme) return;
+    const catId = pCategory.value;
+    const list = SUB_THEMES[catId] || [
+      "Cinematic Hero Scene", "Isometric 3D Illustration", "Flat Vector Infographic",
+      "Minimal Line Art Draw-In", "Lo-Fi Atmospheric Loop", "Abstract Motion Background"
+    ];
+    pSubTheme.innerHTML = "";
+    list.forEach((name) => {
+    const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      pSubTheme.appendChild(opt);
+    });
+  }
 
   const optResPreset = $("optResPreset"), optDuration = $("optDuration"), optFps = $("optFps");
   const optPreviewQual = $("optPreviewQual"), optSpeed = $("optSpeed"), valSpeed = $("valSpeed");
@@ -175,6 +204,9 @@
     populateSelect(pEngine, engs, (x) => x.id, (x) => `${x.name} — ${x.desc}`);
     populateSelect(hybridCombo, CFG.HYBRID_COMBOS, (x) => x.id, (x) => x.name);
     populateSelect(optResPreset, Object.values(RND.RESOLUTION_PRESETS), (x) => x.id, (x) => x.label);
+      if (pCategory) pCategory.addEventListener("change", () => { refreshSubThemes(); buildAIPrompt(); });
+      if (pSubTheme) pSubTheme.addEventListener("change", buildAIPrompt);
+      if (pBgStyle) pBgStyle.addEventListener("change", buildAIPrompt);
   }
 
   function renderPalettePreview() {
@@ -774,48 +806,67 @@
   });
 
   // 6. PROMPT AI GENERATOR (KONTRAK KODE KUSTOM UNTUK SEMUA 6 MODE!)
-  function buildAIPrompt() {
+    function buildAIPrompt() {
     const eng = CFG.ENGINES[pEngine.value] || CFG.ENGINES.svg;
     const cat = CFG.getCategory(pCategory.value);
+    const subTheme = (pSubTheme && pSubTheme.value) ? pSubTheme.value : cat.ideas[0];
+    const bgMode = (pBgStyle && pBgStyle.value) ? pBgStyle.value : "scene";
     const st = CFG.getStyle(pStyle.value);
     const pal = CFG.getPalette(pPalette.value);
-    const theme = pTheme.value.trim() || cat.ideas[0];
+    const theme = pTheme.value.trim() || subTheme;
     const extra = pExtra.value.trim();
     const dims = RND.getTargetDimensions();
 
+    const bgRuleMap = {
+      scene: "Gambar latar belakang scene penuh dengan gradient langit/atmosfer kaya kedalaman.",
+      dark: `Gunakan latar belakang studio gelap elegan (${pal.bg}) dengan pencahayaan rim-light & glow kontras.`,
+      greenscreen: "WAJIB gunakan latar belakang hijau polos #00FF00 (Green Screen Chroma Key) tanpa elemen warna hijau pada objek utama.",
+      transparent: "WAJIB biarkan latar belakang TRANSPARAN penuh (jangan gambar rect/fill background) agar siap ekspor Alpha."
+    };
+
     let contract = "";
     if (eng.id === "svg") {
-      contract = `1. Berikan HANYA isi kode JavaScript yang diakhiri: return \`<svg xmlns="http://www.w3.org/2000/svg" width="\${w}" height="\${h}" viewBox="0 0 \${w} \${h}">...</svg>\`;\n2. Variabel otomatis tersedia: w, h, t, progress (0..1), palette (bg, primary, secondary, accent, support), style, rng.`;
+      contract = `1. Kembalikan HANYA isi kode JavaScript yang diakhiri: return \`<svg xmlns="http://www.w3.org/2000/svg" width="\${w}" height="\${h}" viewBox="0 0 \${w} \${h}">...</svg>\`;\n2. Variabel tersedia: w, h, t, progress (0..1), palette (bg, primary, secondary, accent, support), style, rng.\n3. Manfaatkan <defs> (<linearGradient>, <radialGradient>, filter glow halus) untuk detail ilustrasi vektor kelas premium.`;
     } else if (eng.id === "canvas") {
-      contract = `1. Berikan HANYA isi kode JavaScript untuk menggambar 1 frame Canvas 2D (tanpa <html>/<script>/requestAnimationFrame).\n2. Variabel otomatis tersedia: ctx, w, h, t, progress (0..1), palette, style, rng.`;
+      contract = `1. Kembalikan HANYA isi kode JavaScript untuk menggambar 1 frame Canvas 2D (tanpa <html>/<script>/requestAnimationFrame).\n2. Variabel tersedia: ctx, w, h, t, progress (0..1), palette, style, rng.`;
     } else if (eng.id === "css") {
-      contract = `1. Berikan HANYA isi kode JavaScript untuk mode CSS Motion (tipografi kinetik, lower third, atau UI card) yang menggambar pada ctx (atau mengembalikan string HTML/CSS inline).\n2. Variabel otomatis tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, cssConfig (title, subtitle, badge).`;
+      contract = `1. Kembalikan HANYA isi kode JavaScript untuk mode CSS Motion yang menggambar di ctx atau mengembalikan string HTML/CSS inline.\n2. Variabel tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, cssConfig.`;
     } else if (eng.id === "webgl") {
-      contract = `1. Berikan HANYA isi kode JavaScript Three.js untuk mode WebGL 3D (tanpa membuat WebGLRenderer/Scene baru).\n2. Variabel otomatis tersedia: THREE, scene, camera, group, t, progress (0..1), palette, style, rng, store.\n3. Buat seluruh mesh & material SEKALI SAJA di dalam blok if (!store.ready) { store.ready = true; ... group.add(...); } lalu animasikan rotasi/posisi di luar blok if memakai progress * Math.PI * 2 agar ringan di HP Android.`;
+      contract = `1. Kembalikan HANYA isi kode JavaScript Three.js (tanpa membuat WebGLRenderer/Scene baru).\n2. Variabel tersedia: THREE, scene, camera, group, t, progress (0..1), palette, style, rng, store.\n3. Buat seluruh mesh SEKALI SAJA di dalam if (!store.ready) { store.ready = true; ... group.add(...); } lalu animasikan di luar blok if.`;
     } else if (eng.id === "hybrid") {
-      contract = `1. Berikan HANYA isi kode JavaScript untuk mode Hybrid yang menggabungkan beberapa layer.\n2. Variabel otomatis tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, helpers.\n3. Gunakan helpers.drawBg(), helpers.drawCanvas(), helpers.drawSvg(), helpers.drawWebgl(), helpers.drawCss(), atau helpers.drawAssets() lalu tambahkan efek kustom di ctx.`;
+      contract = `1. Kembalikan HANYA isi kode JavaScript untuk mode Hybrid.\n2. Variabel tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, helpers (drawBg, drawCanvas, drawSvg, drawWebgl, drawCss, drawAssets).`;
     } else {
-      contract = `1. Berikan HANYA isi kode JavaScript untuk mode Aset PNG.\n2. Variabel otomatis tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, layers, helpers.\n3. Panggil helpers.drawBg() lalu animasikan setiap gambar unggahan pengguna di dalam array layers memakai helpers.drawLayer(layer, { x, y, scale, rotation, opacity }) atau tambahkan efek di belakang/depan PNG.`;
+      contract = `1. Kembalikan HANYA isi kode JavaScript untuk mode Aset PNG.\n2. Variabel tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, layers, helpers (drawBg, drawAllLayers, drawLayer).`;
     }
 
-    promptOutput.value = `Buatkan kode animasi microstock siap tempel untuk Motion Studio v7.3.
+    promptOutput.value = `Buatkan kode animasi microstock BERKUALITAS TINGGI & DETAIL SINEMATIK untuk Motion Studio v7.4.
 
 SPESIFIKASI PRODUKSI:
 - Animation Engine: ${eng.name}
-- Kategori Microstock: ${cat.name}
-- Tema & Konsep: ${theme}
+- Tema Utama: ${cat.name}
+- Tema Spesifik: ${subTheme}
+- Konsep Detail: ${theme}
 - Gaya Visual: ${st.name} (${st.traits})
+- Latar Belakang: ${bgRuleMap[bgMode]}
 - Palet Warna (${pal.name}): ${pal.promptDesc}
 - Output Target: ${dims.w}×${dims.h}, ${appState.fps} FPS, Durasi ${appState.dur} detik, Seamless Loop${extra ? `\n- Catatan Tambahan: ${extra}` : ""}
 
-ATURAN TEKNIS WAJIB (JANGAN DILANGGAR):
+STANDAR DETAIL & KEHALUSAN (WAJIB):
+- Bangun minimal 5 lapisan kedalaman (depth layering): (1) Latar/Atmosfer sesuai aturan background, (2) Siluet/Arsitektur midground, (3) Objek utama (hero) yang detail dengan shading, highlight & proporsi rapi, (4) Partikel mikro hidup (cahaya melayang, kelopak, hujan halus, atau refleksi air/lantai), (5) Finishing glow & vignette lembut.
+- Gunakan gerakan organik & smooth (gelombang sinus harmonis, parallax halus, dan seamless loop 100% menggunakan progress * Math.PI * 2 tanpa patah di akhir durasi).
+
+ATURAN TEKNIS WAJIB:
 ${contract}
-4. Wajib SEAMLESS LOOP sempurna menggunakan Math.sin(progress * Math.PI * 2) / Math.cos(progress * Math.PI * 2).
-5. Hindari elemen berhak cipta, logo merek nyata, atau efek berat agar mulus di smartphone Android.
-6. Kembalikan dalam 1 blok kode JavaScript siap tempel.`;
+4. Bebas merek dagang, logo nyata, atau teks berhak cipta.
+5. Kembalikan HANYA dalam 1 blok kode JavaScript siap tempel tanpa penjelasan panjang.`;
   }
 
+
   [pEngine, pCategory, pStyle, pPalette].forEach((el) => el.addEventListener("change", buildAIPrompt));
+  if (pCategory) pCategory.addEventListener("change", () => { refreshSubThemes(); buildAIPrompt(); });
+if (pSubTheme) pSubTheme.addEventListener("change", buildAIPrompt);
+if (pBgStyle) pBgStyle.addEventListener("change", buildAIPrompt);
+
   $("btnBuildPrompt").addEventListener("click", () => { buildAIPrompt(); showToast("Prompt diperbarui!"); });
   $("btnCopyPrompt").addEventListener("click", async () => {
     buildAIPrompt();
