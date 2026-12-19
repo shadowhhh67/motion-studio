@@ -246,6 +246,22 @@ window.MS_RENDERER = (function () {
     } else {
       progress = Math.min(1, Math.max(0, (tVal / dur) * speed));
     }
+     ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    const bgModeEl = document.getElementById("optBgMode");
+    if (!isRendering && bgModeEl && bgModeEl.value === "transparent") {
+      const cw = ctx.canvas.width;
+      const ch = ctx.canvas.height;
+      const sz = Math.max(12, Math.round(Math.min(cw, ch) / 28));
+      for (let y = 0; y < ch; y += sz) {
+        for (let x = 0; x < cw; x += sz) {
+          ctx.fillStyle = ((x / sz + y / sz) % 2 === 0) ? "#1e293b" : "#0f172a";
+          ctx.fillRect(x, y, sz, sz);
+        }
+      }
+    }
+
 
     ENGINES.renderFrame(ctx, canvas.width, canvas.height, {
       ...stateObj,
