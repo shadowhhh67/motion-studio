@@ -353,6 +353,149 @@
       <div class="card">
         <div class="card-title">✨ Prompt AI Generator (Multi-Engine)</div>
         <div class="form-group"><label for="pEngine">Animation Engine</label><select id="pEngine"></select></div>
+        <div class="form-group"><label for="pCategory">Kategori Mp:8px;">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="inpBgMode">Metode</label>
+                  <select id="inpBgMode"><option value="edge">Dari Tepi (Aman)</option><option value="global">Global (Chroma)</option></select>
+                </div>
+                <div class="form-group">
+                  <label>Warna Target</label>
+                  <div style="display:flex; gap:5px; align-items:center;">
+                    <input id="inpBgKeyColor" type="color" value="#ffffff">
+                    <button id="btnAutoPickCorner" class="btn btn-xs" style="flex:1;">🪄 Sudut</button>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-presets">
+                <button type="button" class="swatch-btn bg-key-preset" data-key="#ffffff">⬜ Putih</button>
+                <button type="button" class="swatch-btn bg-key-preset" data-key="#000000">⬛ Hitam</button>
+                <button type="button" class="swatch-btn bg-key-preset" data-key="#00ff00">🟩 Hijau</button>
+                <button type="button" class="swatch-btn bg-key-preset" data-key="#0000ff">🟦 Biru</button>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><label><span>Toleransi</span><strong id="valBgTol">28</strong></label><input id="inpBgTol" type="range" min="5" max="100" value="28"></div>
+                <div class="form-group"><label><span>Haluskan Tepi</span><strong id="valBgFeather">12</strong></label><input id="inpBgFeather" type="range" min="0" max="40" value="12"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group"><label><span>Posisi X</span><strong id="valPosX">50%</strong></label><input id="inpPosX" type="range" min="0" max="100" value="50"></div>
+            <div class="form-group"><label><span>Posisi Y</span><strong id="valPosY">50%</strong></label><input id="inpPosY" type="range" min="0" max="100" value="50"></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label><span>Ukuran</span><strong id="valScale">58%</strong></label><input id="inpScale" type="range" min="10" max="180" value="58"></div>
+            <div class="form-group"><label><span>Rotasi</span><strong id="valRot">0°</strong></label><input id="inpRot" type="range" min="-180" max="180" value="0"></div>
+          </div>
+          <div class="form-group"><label><span>Opasitas</span><strong id="valOpacity">100%</strong></label><input id="inpOpacity" type="range" min="10" max="100" value="100"></div>
+          <div class="grid-2">
+            <div class="form-group"><label for="inpAnimIn">Masuk (IN)</label><select id="inpAnimIn"><option value="none">Tidak Ada</option><option value="fade">Fade In</option><option value="zoom">Zoom In</option><option value="pop">Pop Bounce</option><option value="slideUp">Dari Bawah</option><option value="slideDown">Dari Atas</option><option value="slideLeft">Dari Kiri</option><option value="slideRight">Dari Kanan</option></select></div>
+            <div class="form-group"><label><span>Durasi IN</span><strong id="valInDur">0.8s</strong></label><input id="inpInDur" type="range" min="0.3" max="2.5" step="0.1" value="0.8"></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label for="inpAnimMain">Utama (MAIN)</label><select id="inpAnimMain"><option value="none">Diam</option><option value="float">Melayang</option><option value="pulse">Detak Jantung</option><option value="swing">Goyang Pelan</option><option value="sway">Ayun Kanan-Kiri</option><option value="bounce">Memantul</option><option value="spin">Putar 360°</option></select></div>
+            <div class="form-group"><label><span>Kecepatan</span><strong id="valMainSpeed">1x</strong></label><input id="inpMainSpeed" type="range" min="1" max="4" step="1" value="1"></div>
+          </div>
+          <div class="form-group"><label><span>Kekuatan Gerak</span><strong id="valMainAmp">50%</strong></label><input id="inpMainAmp" type="range" min="15" max="100" step="5" value="50"></div>
+          <div class="grid-2">
+            <div class="form-group"><label for="inpAnimOut">Keluar (OUT)</label><select id="inpAnimOut"><option value="none">Tidak Ada</option><option value="fade">Fade Out</option><option value="zoom">Zoom Out</option><option value="slideUp">Ke Atas</option><option value="slideDown">Ke Bawah</option><option value="slideLeft">Ke Kiri</option><option value="slideRight">Ke Kanan</option></select></div>
+            <div class="form-group"><label><span>Durasi OUT</span><strong id="valOutDur">0.7s</strong></label><input id="inpOutDur" type="range" min="0.3" max="2.5" step="0.1" value="0.7"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROYEK TERSIMPAN & BACKUP JSON -->
+      <div class="card">
+        <div class="card-title"><span>💾 Proyek Tersimpan</span><span style="font-size:10px; color:#22c55e;">Auto-Save</span></div>
+        <div style="display:flex; gap:6px;">
+          <input id="projectNameInput" type="text" placeholder="Nama proyek...">
+          <button id="btnSaveProject" class="btn btn-success" style="flex-shrink:0;">Simpan</button>
+        </div>
+        <div class="btn-row">
+          <button id="btnBackupJson" class="btn btn-sm">⬇ Backup JSON</button>
+          <button id="btnRestoreJson" class="btn btn-sm btn-purple">⬆ Restore JSON</button>
+          <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none;">
+        </div>
+        <div id="projectList" class="project-list"></div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: REAL-TIME TREND INTELLIGENCE ==================== -->
+    <div id="tabRiset" class="tab-panel">
+      <div class="date-banner">
+        <div class="date-banner-top">
+          <span id="todayDateLabel">📅 Memuat...</span>
+          <span id="dataStatusPill" class="data-status-pill st-delayed">● Memeriksa...</span>
+        </div>
+        <div id="lastCheckedLabel" class="date-banner-sub">Menghubungkan ke API publik resmi...</div>
+        <div id="sourceStatusGrid" class="source-status-grid"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:10.5px; color:#6ee7b7; margin-top:2px;">
+          <span id="markedCountLabel">0 Ditandai</span>
+          <span style="color:var(--text-muted);">Skor 0–100 = estimasi internal</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <select id="optTrendPeriod">
+          <option value="live">⚡ Live / Latest</option>
+          <option value="24h">🕒 24 Jam Terakhir</option>
+          <option value="7d" selected>📅 7 Hari Terakhir</option>
+          <option value="30d">🗓️ 30 Hari Terakhir</option>
+          <option value="90d">📊 90 Hari Terakhir</option>
+        </select>
+        <button id="btnRefreshResearch" class="btn btn-primary">🔄 Refresh Research</button>
+      </div>
+
+      <input id="trendSearchInput" type="text" placeholder="🔍 Cari topik AI, ekonomi, logistik, sains, atau hari besar...">
+
+      <div class="filter-pills">
+        <button class="pill-btn active" data-filter="emerging">🌱 Emerging</button>
+        <button class="pill-btn" data-filter="rising">📈 Rising</button>
+        <button class="pill-btn" data-filter="viral">🔥 Viral Now</button>
+        <button class="pill-btn" data-filter="evergreen">♻️ Evergreen</button>
+        <button class="pill-btn" data-filter="seasonal">📅 Seasonal</button>
+        <button class="pill-btn" data-filter="saved">💾 Ide Tersimpan</button>
+        <button class="pill-btn" data-filter="marked">✅ Ditandai</button>
+        <button class="pill-btn" data-filter="all">🌐 Semua</button>
+      </div>
+
+      <div id="trendList" class="trend-list"></div>
+
+      <!-- TAMBAH KEYWORD PRIBADI & VERIFIKASI SUMBER RESMI -->
+      <div class="card">
+        <div class="card-title">➕ Tambah Keyword Riset Pribadi</div>
+        <div class="grid-2">
+          <input id="customTitleInp" type="text" placeholder="Judul topik...">
+          <input id="customKwInp" type="text" placeholder="Keyword Inggris...">
+        </div>
+        <div class="grid-2">
+          <select id="customCatInp"></select>
+          <button id="btnAddCustomTrend" class="btn btn-primary btn-sm">Simpan Keyword</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌐 Verifikasi Cepat Sumber Tren Resmi</div>
+        <div style="font-size:10.5px; color:var(--text-muted); line-height:1.4;">
+          Platform tanpa API publik gratis tidak di-scrape ilegal; gunakan tautan resmi di bawah untuk verifikasi permintaan pasar secara langsung:
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-xs" href="https://trends.google.com/trending" target="_blank" rel="noopener">Google Trends</a>
+          <a class="btn btn-xs" href="https://stock.adobe.com/search/video" target="_blank" rel="noopener">Adobe Stock</a>
+          <a class="btn btn-xs" href="https://www.pond5.com/stock-footage" target="_blank" rel="noopener">Pond5</a>
+          <a class="btn btn-xs" href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/pc/en" target="_blank" rel="noopener">TikTok Creative</a>
+          <a class="btn btn-xs" href="https://trends.pinterest.com/" target="_blank" rel="noopener">Pinterest Trends</a>
+          <a class="btn btn-xs" href="https://explodingtopics.com/" target="_blank" rel="noopener">Exploding Topics</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: PROMPT AI ==================== -->
+    <div id="tabPrompt" class="tab-panel">
+      <div class="card">
+        <div class="card-title">✨ Prompt AI Generator (Multi-Engine)</div>
+        <div class="form-group"><label for="pEngine">Animation Engine</label><select id="pEngine"></select></div>
         <div class="form-group"><label for="pCategory">Kategori Microstock</label><select id="pCategory"></select></div>
         <div class="grid-2">
           <div class="form-group"><label for="pStyle">Gaya Visual</label><select id="pStyle"></select></div>
