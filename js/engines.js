@@ -1501,6 +1501,115 @@ ctx.shadowBlur = 0;`;
       : { name: "Flat Vector" };
   }
 
+    function isSameObj(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (a.id && b.id) return a.id === b.id;
+    if (a.name && b.name) return a.name === b.name;
+    return a.bg === b.bg && a.primary === b.primary && a.secondary === b.secondary;
+  }
+
+  function resolvePaletteSafe(params) {
+    const pObj = params || {};
+
+    for (const k of Object.keys(pObj)) {
+      const v = pObj[k];
+      if (v && typeof v === "object" && typeof v.bg === "string" && typeof v.primary === "string") {
+        return v;
+      }
+    }
+
+    const hasGetPal = Boolean(CFG && typeof CFG.getPalette === "function");
+    let defaultPal = null;
+    if (hasGetPal) {
+      try { defaultPal = CFG.getPalette("__unknown_pal__"); } catch (e) {}
+    }
+
+    function tryMatchPal(val) {
+      if (typeof val !== "string" && typeof val !== "number") return null;
+      if (val === "") return null;
+      if (hasGetPal) {
+        try {
+          const hit = CFG.getPalette(val);
+          if (hit && (!defaultPal || !isSameObj(hit, defaultPal))) return hit;
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    for (const k of Object.keys(pObj)) {
+      const hit = tryMatchPal(pObj[k]);
+      if (hit) return hit;
+    }
+
+    const studioBox = document.getElementById("tabStudio") || document;
+    const studioSelects = studioBox.querySelectorAll("select");
+    for (let i = 0; i < studioSelects.length; i++) {
+      const sel = studioSelects[i];
+      if (!sel || sel.id === "pPalette") continue;
+      if (sel.closest && sel.closest("#tabPrompt")) continue;
+      const hit = tryMatchPal(sel.value);
+      if (hit) return hit;
+    }
+
+    const allSelects = document.querySelectorAll("select");
+    for (let i = 0; i < allSelects.length; i++) {
+      const sel = allSelects[i];
+      if (!sel || sel.id === "pPalette") continue;
+      if (sel.closest && sel.closest("#tabPrompt")) continue;
+      const hit = tryMatchPal(sel.value);
+      if (hit) return hit;
+    }
+
+    return defaultPal || { bg: "#0f172a", primary: "#38bdf8", secondary: "#818cf8", accent: "#f472b6", support: "#fbbf24" };
+  }
+
+  function resolveStyleSafe(params) {
+    const pObj = params || {};
+
+    for (const k of Object.keys(pObj)) {
+      const v = pObj[k];
+      if (v && typeof v === "object" && typeof v.name === "string" && typeof v.traits === "string") {
+        return v;
+      }
+    }
+
+    const hasGetStyle = Boolean(CFG && typeof CFG.getStyle === "function");
+    let defaultSt = null;
+    if (hasGetStyle) {
+      try { defaultSt = CFG.getStyle("__unknown_style__"); } catch (e) {}
+    }
+
+    function tryMatchStyle(val) {
+      if (typeof val !== "string" && typeof val !== "number") return null;
+      if (val === "") return null;
+      if (hasGetStyle) {
+        try {
+          const hit = CFG.getStyle(val);
+          if (hit && (!defaultSt || !isSameObj(hit, defaultSt))) return hit;
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    for (const k of Object.keys(pObj)) {
+      const hit = tryMatchStyle(pObj[k]);
+      if (hit) return hit;
+    }
+
+    const studioBox = document.getElementById("tabStudio") || document;
+    const studioSelects = studioBox.querySelectorAll("select");
+    for (let i = 0; i < studioSelects.length; i++) {
+      const sel = studioSelects[i];
+      if (!sel || sel.id === "pStyle") continue;
+      if (sel.closest && sel.closest("#tabPrompt")) continue;
+      const hit = tryMatchStyle(sel.value);
+      if (hit) return hit;
+    }
+
+    return defaultSt || { name: "Flat Vector" };
+  }
+
   async function renderSvgFrameAsync(ctx, w, h, params) {
     const pal = resolvePaletteSafe(params);
     const st = resolveStyleSafe(params);
@@ -1552,7 +1661,6 @@ ctx.shadowBlur = 0;`;
       return;
     }
 
-    // Fallback jika memakai generator SVG bawaan
     ctx.clearRect(0, 0, w, h);
     renderFrame(ctx, w, h, params);
   }
