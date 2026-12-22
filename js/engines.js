@@ -12,7 +12,7 @@ window.MS_ENGINES = (function () {
   // =======================================================================
   function hexToRgb(hex) {
     const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || "#38bdf8");
-    return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [56, 189, 248];
+      return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [56, 189, 248];
   }
 
   function rgbToHex(r, g, b) {
@@ -1372,11 +1372,84 @@ ctx.shadowBlur = 0;`;
     ctx.restore();
   }
 
-  return {
+  // === RENDER SVG ASYNC ANTI-CRASH (v7.4.1) ===
+  function seededRng(seed) {
+    let a = (Number(seed) || 12345) >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+    async function renderSvgFrameAsync(ctx, w, h, params) {
+    const pal = (CFG && CFG.getPalette)
+      ? CFG.getPalette(params.paletteId || params.palette)
+      : { bg: "#0f172a", primary: "#38bdf8", secondary: "#818cf8", accent: "#f472b6", support: "#fbbf24" };
+    const st = (CFG && CFG.getStyle)
+      ? CFG.getStyle(params.styleId || params.style)
+      : { name: "Flat Vector" };
+
+    if (customState.svgRawMode && customState.svgRawImg) {
+      ctx.clearRect(0, 0, w, h);
+      drawBackground(ctx, w, h, pal, params.bgOpt);
+      ctx.drawImage(customState.svgRawImg, 0, 0, w, h);
+      return;
+    }
+
+    const customFlag = [
+      params.useCustomCode,
+      params.useCustom,
+      params.customMode,
+      params.isCustom,
+      params.custom
+    ].find((v) => typeof v === "boolean");
+    let isCustomOn = (customFlag !== undefined) ? customFlag : null;
+    if (isCustomOn === null) {
+      const cb = document.querySelector('input[type="checkbox"][id*="custom" i]');
+      isCustomOn = cb ? cb.checked : Boolean(customState.svgFn);
+    }
+
+    if (isCustomOn && customState.svgFn) {
+      const rng = seededRng(params.seed || 1000);
+      const rawSvg = customState.svgFn(w, h, params.t, params.progress, pal, st, rng);
+      const svgStr = normalizeSvgString(rawSvg, w, h);
+      const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+
+      try {
+        // 1. Tunggu gambar SVG selesai dimuat DULU (kanvas tidak dihapus dulu)
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = url;
+        });
+        if (img.decode) {
+          try { await img.decode(); } catch (e) {}
+        }
+
+        // 2. Setelah 100% siap, baru bersihkan & gambar sekaligus (anti kedip/hitam)
+        ctx.clearRect(0, 0, w, h);
+        drawBackground(ctx, w, h, pal, params.bgOpt);
+        ctx.drawImage(img, 0, 0, w, h);
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 120);
+      }
+      return;
+    }
+
+    // Fallback jika memakai generator SVG bawaan
+    ctx.clearRect(0, 0, w, h);
+    renderFrame(ctx, w, h, params);
+  }
+  
+    return {
     renderFrame,
     compileCustomCode,
     clearCustomCode,
-    resetSvgState,
+    resetSvgState,renderSvgFrameAsync,
     getSampleCode,
     cleanCodeFromAI,
     getLastError: () => customState.lastError,
