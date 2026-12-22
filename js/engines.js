@@ -1383,13 +1383,127 @@ ctx.shadowBlur = 0;`;
     };
   }
 
-    async function renderSvgFrameAsync(ctx, w, h, params) {
-    const pal = (CFG && CFG.getPalette)
-      ? CFG.getPalette(params.paletteId || params.palette)
+        function resolvePaletteSafe(params) {
+    const pObj = params || {};
+    // 1. Jika di params sudah berupa objek palet lengkap
+    for (const k of Object.keys(pObj)) {
+      const v = pObj[k];
+      if (v && typeof v === "object" && typeof v.bg === "string" && typeof v.primary === "string") {
+        return v;
+      }
+    }
+
+    const rawList = CFG && (CFG.PALETTES || CFG.palettes);
+    const list = Array.isArray(rawList)
+      ? rawList
+      : (rawList && typeof rawList === "object" ? Object.values(rawList) : []);
+
+    function findPaletteById(val) {
+      if (typeof val !== "string" || !val.trim()) return null;
+      const clean = val.trim();
+      if (rawList && !Array.isArray(rawList) && typeof rawList === "object" && rawList[clean]) {
+        return rawList[clean];
+      }
+      if (list.length) {
+        const hit = list.find((item) => item && (item.id === clean || item.key === clean || item.name === clean));
+        if (hit) return hit;
+      }
+      return null;
+    }
+
+    // 2. Cek nama properti palet yang umum dipakai
+    const directKeys = [
+      pObj.paletteId, pObj.palId, pObj.paletteKey, pObj.palKey,
+      pObj.palette, pObj.pal, pObj.colorTheme, pObj.colorId, pObj.themeId
+    ];
+    for (const val of directKeys) {
+      const hit = findPaletteById(val);
+      if (hit) return hit;
+    }
+
+    // 3. Cocokkan semua properti teks di params dengan daftar ID palet resmi
+    const skipKeys = new Set(["mode", "engine", "style", "styleId", "presetId", "bgMode"]);
+    for (const k of Object.keys(pObj)) {
+      if (skipKeys.has(k)) continue;
+      const hit = findPaletteById(pObj[k]);
+      if (hit) return hit;
+    }
+
+    // 4. Cadangan: baca langsung dari dropdown Palette di panel kontrol Studio
+    const selects = document.querySelectorAll("select");
+    for (let i = 0; i < selects.length; i++) {
+      const sel = selects[i];
+      if (!sel || sel.id === "pPalette") continue;
+      if (/pal|color/i.test(sel.id || "")) {
+        const hit = findPaletteById(sel.value);
+        if (hit) return hit;
+      }
+    }
+
+    // 5. Fallback terakhir
+    return (CFG && CFG.getPalette)
+      ? CFG.getPalette(pObj.paletteId || pObj.palId || pObj.palette)
       : { bg: "#0f172a", primary: "#38bdf8", secondary: "#818cf8", accent: "#f472b6", support: "#fbbf24" };
-    const st = (CFG && CFG.getStyle)
-      ? CFG.getStyle(params.styleId || params.style)
+  }
+
+  function resolveStyleSafe(params) {
+    const pObj = params || {};
+    for (const k of Object.keys(pObj)) {
+      const v = pObj[k];
+      if (v && typeof v === "object" && typeof v.name === "string" && typeof v.traits === "string") {
+        return v;
+      }
+    }
+
+    const rawList = CFG && (CFG.STYLES || CFG.styles);
+    const list = Array.isArray(rawList)
+      ? rawList
+      : (rawList && typeof rawList === "object" ? Object.values(rawList) : []);
+
+    function findStyleById(val) {
+      if (typeof val !== "string" || !val.trim()) return null;
+      const clean = val.trim();
+      if (rawList && !Array.isArray(rawList) && typeof rawList === "object" && rawList[clean]) {
+        return rawList[clean];
+      }
+      if (list.length) {
+        const hit = list.find((item) => item && (item.id === clean || item.key === clean || item.name === clean));
+        if (hit) return hit;
+      }
+      return null;
+    }
+
+    const directKeys = [pObj.styleId, pObj.stId, pObj.styleKey, pObj.style];
+    for (const val of directKeys) {
+      const hit = findStyleById(val);
+      if (hit) return hit;
+    }
+
+    const skipKeys = new Set(["mode", "engine", "palette", "paletteId", "palId", "presetId", "bgMode"]);
+    for (const k of Object.keys(pObj)) {
+      if (skipKeys.has(k)) continue;
+      const hit = findStyleById(pObj[k]);
+      if (hit) return hit;
+    }
+
+    const selects = document.querySelectorAll("select");
+    for (let i = 0; i < selects.length; i++) {
+      const sel = selects[i];
+      if (!sel || sel.id === "pStyle") continue;
+      if (/style/i.test(sel.id || "")) {
+        const hit = findStyleById(sel.value);
+        if (hit) return hit;
+      }
+    }
+
+    return (CFG && CFG.getStyle)
+      ? CFG.getStyle(pObj.styleId || pObj.style)
       : { name: "Flat Vector" };
+  }
+
+  async function renderSvgFrameAsync(ctx, w, h, params) {
+    const pal = resolvePaletteSafe(params);
+    const st = resolveStyleSafe(params);
 
     if (customState.svgRawMode && customState.svgRawImg) {
       ctx.clearRect(0, 0, w, h);
@@ -1419,7 +1533,6 @@ ctx.shadowBlur = 0;`;
       const url = URL.createObjectURL(blob);
 
       try {
-        // 1. Tunggu gambar SVG selesai dimuat DULU (kanvas tidak dihapus dulu)
         const img = new Image();
         await new Promise((resolve, reject) => {
           img.onload = resolve;
@@ -1430,7 +1543,6 @@ ctx.shadowBlur = 0;`;
           try { await img.decode(); } catch (e) {}
         }
 
-        // 2. Setelah 100% siap, baru bersihkan & gambar sekaligus (anti kedip/hitam)
         ctx.clearRect(0, 0, w, h);
         drawBackground(ctx, w, h, pal, params.bgOpt);
         ctx.drawImage(img, 0, 0, w, h);
