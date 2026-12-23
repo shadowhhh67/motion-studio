@@ -694,3 +694,187 @@ FORMAT JAWABAN WAJIB:
     }
   });
 })();
+
+
+// === EXPORT KHUSUS SHUTTERSTOCK (v7.5.3 MANDIRI) ===
+(function () {
+  function getQueueSafeSS() {
+    let best = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k));
+        const arr = Array.isArray(parsed)
+          ? parsed
+          : (parsed && (Array.isArray(parsed.queue) ? parsed.queue : (Array.isArray(parsed.items) ? parsed.items : null)));
+        if (arr && arr.length > 0 && typeof arr[0] === "object" && arr[0] !== null) {
+          const s = arr[0];
+          const hasFile = ("filename" in s || "fileName" in s || "Filename" in s || "file" in s);
+          const hasMeta = ("title" in s || "Title" in s || "keywords" in s || "Keywords" in s || "kw" in s);
+          if (hasFile && hasMeta) {
+            if (/csv|meta|queue/i.test(k)) return arr;
+            if (arr.length > best.length) best = arr;
+          }
+        }
+      } catch (e) {}
+    }
+    return best;
+  }
+
+  function cleanSSText(str) {
+    return String(str || "")
+      .replace(/["\r\n]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function trimDesc200(str) {
+    const clean = cleanSSText(str);
+    if (clean.length <= 200) return clean;
+    const cut = clean.slice(0, 197);
+    const lastSpace = cut.lastIndexOf(" ");
+    return (lastSpace > 120 ? cut.slice(0, lastSpace) : cut).trim();
+  }
+
+  function cleanSSKeywords(raw) {
+    const text = Array.isArray(raw) ? raw.join(",") : String(raw || "");
+    const base = text
+      .split(/[,;\n]+/)
+      .map((k) => k.toLowerCase().replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, " ").trim())
+      .filter((k) => k.length > 1);
+
+    const unique = Array.from(new Set(base));
+    // Shutterstock mewajibkan minimal 7 kata kunci dan maksimal 50
+    const fallbackKw = ["motion graphics", "seamless loop", "animation", "background", "modern", "digital", "video"];
+    for (let i = 0; i < fallbackKw.length && unique.length < 7; i++) {
+      if (!unique.includes(fallbackKw[i])) unique.push(fallbackKw[i]);
+    }
+    return unique.slice(0, 48).join(", ");
+  }
+
+  function mapShutterstockCategories(item, textAll) {
+    const adobeToSS = {
+      "1": "Animals/Wildlife",
+      "2": "Buildings/Landmarks",
+      "3": "Business/Finance",
+      "4": "Food and Drink",
+      "5": "Nature",
+      "6": "Abstract",
+      "7": "Food and Drink",
+      "8": "Backgrounds/Textures",
+      "9": "Arts",
+      "10": "Industrial",
+      "11": "Nature",
+      "12": "People",
+      "13": "People",
+      "14": "Nature",
+      "15": "Religion",
+      "16": "Science",
+      "17": "Miscellaneous",
+      "18": "Sports/Recreation",
+      "19": "Technology",
+      "20": "Transportation",
+      "21": "Buildings/Landmarks"
+    };
+
+    const cats = [];
+    const addCat = (c) => {
+      if (c && !cats.includes(c) && cats.length < 2) cats.push(c);
+    };
+
+    const t = String(textAll || "").toLowerCase();
+    if (/(ramadan|mosque|eid|islamic|crescent|masjid)/i.test(t)) {
+      addCat("Religion");
+      addCat("Holidays");
+    } else if (/(christmas|new year|lunar|valentine|lantern|firework|holiday)/i.test(t)) {
+      addCat("Holidays");
+      addCat("Backgrounds/Textures");
+    } else if (/(school|classroom|education|study|student|course|learning|book)/i.test(t)) {
+      addCat("Education");
+      addCat("Interiors");
+    } else if (/(medical|hospital|doctor|health|dna|biotech)/i.test(t)) {
+      addCat("Healthcare/Medical");
+      addCat("Science");
+    } else if (/(business|finance|stock|trading|chart|corporate|startup|marketing)/i.test(t)) {
+      addCat("Business/Finance");
+      addCat("Technology");
+    } else if (/(solar|wind|eco|forest|mountain|nature|river|koi|lotus|beach)/i.test(t)) {
+      addCat("Nature");
+      addCat("Backgrounds/Textures");
+    } else if (/(train|car|airplane|traffic|highway|bridge|transport)/i.test(t)) {
+      addCat("Transportation");
+      addCat("Buildings/Landmarks");
+    } else if (/(city|skyline|urban|building|isometric|cyberpunk|neon)/i.test(t)) {
+      addCat("Buildings/Landmarks");
+      addCat("Technology");
+    } else if (/(room|bedroom|office|desk|interior|coffee|lofi)/i.test(t)) {
+      addCat("Interiors");
+      addCat("Arts");
+    } else if (/(ai|neural|server|cloud|cyber|data|hud|tech|network)/i.test(t)) {
+      addCat("Technology");
+      addCat("Abstract");
+    }
+
+    const catNum = String(item.category || item.Category || "").trim();
+    if (adobeToSS[catNum]) addCat(adobeToSS[catNum]);
+
+    addCat("Backgrounds/Textures");
+    addCat("Abstract");
+    return cats.slice(0, 2).join(",");
+  }
+
+  function csvCellSS(v) {
+    const s = String(v || "");
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  window.msExportShutterstockCsv = function () {
+    try {
+      const q = getQueueSafeSS();
+      if (!q || !q.length) {
+        alert("Antrean CSV masih kosong. Tekan '+ Tambah Baris Ini ke Antrean CSV' dulu.");
+        return;
+      }
+      const lines = ["Filename,Description,Keywords,Categories,Editorial,Mature content"];
+      q.forEach((it) => {
+        const fn = String(it.filename || it.fileName || it.Filename || it.file || "motion-video.mp4").trim();
+        const rawTitle = cleanSSText(it.title || it.Title || fn.replace(/\.[^/.]+$/, ""));
+        const rawDesc = cleanSSText(it.description || it.desc || it.Description || "");
+        const descSource = rawDesc.length >= 25 ? rawDesc : `${rawTitle} seamless loop motion graphics animation`;
+        const desc = trimDesc200(descSource);
+        const kw = cleanSSKeywords(it.keywords || it.Keywords || it.kw || it.tags || "");
+        const cats = mapShutterstockCategories(it, `${rawTitle} ${rawDesc} ${kw}`);
+        lines.push([fn, desc, kw, cats, "no", "no"].map(csvCellSS).join(","));
+      });
+
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `shutterstock-metadata-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      const toast = document.getElementById("toast");
+      if (toast) {
+        toast.textContent = `CSV Shutterstock (${q.length} video) diunduh!`;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2300);
+      }
+    } catch (err) {
+      alert("Error CSV Shutterstock: " + err.message);
+    }
+  };
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    if (btn.id === "btnExportShutterstockCsv" || /csv\s*shutterstock/i.test(btn.textContent || "")) {
+      e.preventDefault();
+      window.msExportShutterstockCsv();
+    }
+  });
+})();
