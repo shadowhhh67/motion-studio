@@ -606,100 +606,22 @@ FORMAT JAWABAN WAJIB:
 
   })();
   
-// === EXPORT KHUSUS VECTEEZY (v7.4 MANDIRI) ===
+// === EXPORT MANDIRI VECTEEZY & SHUTTERSTOCK (v7.5.4 FINAL) ===
 (function () {
-  function getQueueSafe() {
+  function getFullQueueSafe() {
     let best = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k) continue;
-      try {
-        const parsed = JSON.parse(localStorage.getItem(k));
-        const arr = Array.isArray(parsed)
-          ? parsed
-          : (parsed && (Array.isArray(parsed.queue) ? parsed.queue : (Array.isArray(parsed.items) ? parsed.items : null)));
-        if (arr && arr.length > 0 && typeof arr[0] === "object" && arr[0] !== null) {
-          const s = arr[0];
-          const hasFile = ("filename" in s || "fileName" in s || "Filename" in s || "file" in s);
-          const hasMeta = ("title" in s || "Title" in s || "keywords" in s || "Keywords" in s || "kw" in s);
-          if (hasFile && hasMeta) {
-            if (/csv|meta|queue/i.test(k)) return arr;
-            if (arr.length > best.length) best = arr;
-          }
-        }
-      } catch (e) {}
-    }
-    return best;
-  }
 
-  function cleanVecText(str) {
-    return String(str || "").replace(/[,;"\r\n]+/g, " ").replace(/\s+/g, " ").trim();
-  }
-
-  function cleanVecKeywords(raw) {
-    const text = Array.isArray(raw) ? raw.join(",") : String(raw || "");
-    const arr = text.split(/[,;\n]+/)
-      .map((k) => k.toLowerCase().replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, " ").trim())
-      .filter((k) => k.length > 1);
-    return Array.from(new Set(arr)).slice(0, 48).join(", ");
-  }
-
-  function csvCell(v) {
-    const s = String(v || "");
-    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  }
-
-  window.msExportVecteezyCsv = function () {
     try {
-      const q = getQueueSafe();
-      if (!q || !q.length) {
-        alert("Antrean CSV masih kosong. Tekan '+ Tambah Baris Ini ke Antrean CSV' dulu.");
-        return;
+      if (window.MS_METADATA) {
+        const direct =
+          (typeof window.MS_METADATA.getQueue === "function" && window.MS_METADATA.getQueue()) ||
+          (typeof window.MS_METADATA.loadQueue === "function" && window.MS_METADATA.loadQueue()) ||
+          (Array.isArray(window.MS_METADATA.queue) && window.MS_METADATA.queue);
+        if (Array.isArray(direct) && direct.length > best.length) best = direct;
       }
-      const lines = ["Filename,Title,Description,Keywords,License"];
-      q.forEach((it) => {
-        const fn = String(it.filename || it.fileName || it.Filename || it.file || "motion-video.mp4").trim();
-        const title = cleanVecText(it.title || it.Title || fn.replace(/\.[^/.]+$/, "")).slice(0, 180);
-        const desc = cleanVecText(it.description || it.desc || it.Description || `${title} seamless loop motion graphics animation`).slice(0, 300);
-        const kw = cleanVecKeywords(it.keywords || it.Keywords || it.kw || it.tags || "motion graphics, seamless loop, animation, background, modern");
-        lines.push([fn, title, desc, kw, "pro"].map(csvCell).join(","));
-      });
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `vecteezy-metadata-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {}
 
-      const toast = document.getElementById("toast");
-      if (toast) {
-        toast.textContent = `CSV Vecteezy (${q.length} video) diunduh!`;
-        toast.classList.add("show");
-        setTimeout(() => toast.classList.remove("show"), 2300);
-      }
-    } catch (err) {
-      alert("Error CSV Vecteezy: " + err.message);
-    }
-  };
-
-  document.addEventListener("click", function (e) {
-    const btn = e.target && e.target.closest("button");
-    if (!btn) return;
-    if (btn.id === "btnExportVecteezyCsv" || /csv\s*vecteezy/i.test(btn.textContent || "")) {
-      e.preventDefault();
-      window.msExportVecteezyCsv();
-    }
-  });
-})();
-
-
-// === EXPORT KHUSUS SHUTTERSTOCK (v7.5.3 MANDIRI) ===
-(function () {
-  function getQueueSafeSS() {
-    let best = [];
+    let bestQueueKey = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k) continue;
@@ -713,41 +635,37 @@ FORMAT JAWABAN WAJIB:
           const hasFile = ("filename" in s || "fileName" in s || "Filename" in s || "file" in s);
           const hasMeta = ("title" in s || "Title" in s || "keywords" in s || "Keywords" in s || "kw" in s);
           if (hasFile && hasMeta) {
-            if (/csv|meta|queue/i.test(k)) return arr;
+            if (/csv|meta|queue/i.test(k) && arr.length > bestQueueKey.length) bestQueueKey = arr;
             if (arr.length > best.length) best = arr;
           }
         }
       } catch (e) {}
     }
-    return best;
+
+    return bestQueueKey.length >= best.length ? bestQueueKey : best;
   }
 
-  function cleanSSText(str) {
-    return String(str || "")
-      .replace(/["\r\n]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+  function cleanText(str) {
+    return String(str || "").replace(/["\r\n]+/g, " ").replace(/\s+/g, " ").trim();
   }
 
   function trimDesc200(str) {
-    const clean = cleanSSText(str);
+    const clean = cleanText(str);
     if (clean.length <= 200) return clean;
     const cut = clean.slice(0, 197);
     const lastSpace = cut.lastIndexOf(" ");
     return (lastSpace > 120 ? cut.slice(0, lastSpace) : cut).trim();
   }
 
-  function cleanSSKeywords(raw) {
+  function cleanKeywords(raw, minCount) {
     const text = Array.isArray(raw) ? raw.join(",") : String(raw || "");
     const base = text
       .split(/[,;\n]+/)
       .map((k) => k.toLowerCase().replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, " ").trim())
       .filter((k) => k.length > 1);
-
     const unique = Array.from(new Set(base));
-    // Shutterstock mewajibkan minimal 7 kata kunci dan maksimal 50
     const fallbackKw = ["motion graphics", "seamless loop", "animation", "background", "modern", "digital", "video"];
-    for (let i = 0; i < fallbackKw.length && unique.length < 7; i++) {
+    for (let i = 0; i < fallbackKw.length && unique.length < minCount; i++) {
       if (!unique.includes(fallbackKw[i])) unique.push(fallbackKw[i]);
     }
     return unique.slice(0, 48).join(", ");
@@ -755,115 +673,90 @@ FORMAT JAWABAN WAJIB:
 
   function mapShutterstockCategories(item, textAll) {
     const adobeToSS = {
-      "1": "Animals/Wildlife",
-      "2": "Buildings/Landmarks",
-      "3": "Business/Finance",
-      "4": "Food and Drink",
-      "5": "Nature",
-      "6": "Abstract",
-      "7": "Food and Drink",
-      "8": "Backgrounds/Textures",
-      "9": "Arts",
-      "10": "Industrial",
-      "11": "Nature",
-      "12": "People",
-      "13": "People",
-      "14": "Nature",
-      "15": "Religion",
-      "16": "Science",
-      "17": "Miscellaneous",
-      "18": "Sports/Recreation",
-      "19": "Technology",
-      "20": "Transportation",
-      "21": "Buildings/Landmarks"
+      "1": "Nature", "2": "Buildings/Landmarks", "3": "Business/Finance",
+      "4": "Objects", "5": "Nature", "6": "Backgrounds/Textures", "7": "Objects",
+      "8": "Backgrounds/Textures", "9": "Backgrounds/Textures", "10": "Industrial", "11": "Nature",
+      "12": "Business/Finance", "13": "Business/Finance", "14": "Nature", "15": "Religion", "16": "Science",
+      "17": "Backgrounds/Textures", "18": "Nature", "19": "Technology",
+      "20": "Transportation", "21": "Buildings/Landmarks"
     };
-
     const cats = [];
-    const addCat = (c) => {
-      if (c && !cats.includes(c) && cats.length < 2) cats.push(c);
-    };
-
+    const addCat = (c) => { if (c && !cats.includes(c) && cats.length < 2) cats.push(c); };
     const t = String(textAll || "").toLowerCase();
-    if (/(ramadan|mosque|eid|islamic|crescent|masjid)/i.test(t)) {
-      addCat("Religion");
-      addCat("Holidays");
-    } else if (/(christmas|new year|lunar|valentine|lantern|firework|holiday)/i.test(t)) {
-      addCat("Holidays");
-      addCat("Backgrounds/Textures");
-    } else if (/(school|classroom|education|study|student|course|learning|book)/i.test(t)) {
-      addCat("Education");
-      addCat("Interiors");
-    } else if (/(medical|hospital|doctor|health|dna|biotech)/i.test(t)) {
-      addCat("Healthcare/Medical");
-      addCat("Science");
-    } else if (/(business|finance|stock|trading|chart|corporate|startup|marketing)/i.test(t)) {
-      addCat("Business/Finance");
-      addCat("Technology");
-    } else if (/(solar|wind|eco|forest|mountain|nature|river|koi|lotus|beach)/i.test(t)) {
-      addCat("Nature");
-      addCat("Backgrounds/Textures");
-    } else if (/(train|car|airplane|traffic|highway|bridge|transport)/i.test(t)) {
-      addCat("Transportation");
-      addCat("Buildings/Landmarks");
-    } else if (/(city|skyline|urban|building|isometric|cyberpunk|neon)/i.test(t)) {
-      addCat("Buildings/Landmarks");
-      addCat("Technology");
-    } else if (/(room|bedroom|office|desk|interior|coffee|lofi)/i.test(t)) {
-      addCat("Interiors");
-      addCat("Arts");
-    } else if (/(ai|neural|server|cloud|cyber|data|hud|tech|network)/i.test(t)) {
-      addCat("Technology");
-      addCat("Abstract");
-    }
+
+    if (/(ramadan|mosque|eid|islamic|crescent|masjid)/i.test(t)) { addCat("Religion"); addCat("Holidays"); }
+    else if (/(christmas|new year|lunar|valentine|lantern|firework|holiday|easter)/i.test(t)) { addCat("Holidays"); addCat("Backgrounds/Textures"); }
+    else if (/(school|classroom|education|study|student|course|learning|book)/i.test(t)) { addCat("Education"); addCat("Technology"); }
+    else if (/(medical|hospital|doctor|health|dna|biotech)/i.test(t)) { addCat("Science"); addCat("Technology"); }
+    else if (/(business|finance|stock|trading|chart|corporate|startup|marketing|shopping|loyalty|review)/i.test(t)) { addCat("Business/Finance"); addCat("Technology"); }
+    else if (/(solar|wind|eco|forest|mountain|nature|river|beach|water|weather|planet)/i.test(t)) { addCat("Nature"); addCat("Backgrounds/Textures"); }
+    else if (/(train|car|airplane|traffic|highway|bridge|transport|delivery|logistics|shipping)/i.test(t)) { addCat("Transportation"); addCat("Business/Finance"); }
+    else if (/(city|skyline|urban|building|construction)/i.test(t)) { addCat("Buildings/Landmarks"); addCat("Technology"); }
+    else if (/(ai|neural|server|cloud|cyber|data|hud|tech|network|robot|smartphone)/i.test(t)) { addCat("Technology"); addCat("Backgrounds/Textures"); }
 
     const catNum = String(item.category || item.Category || "").trim();
     if (adobeToSS[catNum]) addCat(adobeToSS[catNum]);
-
     addCat("Backgrounds/Textures");
-    addCat("Abstract");
+    addCat("Technology");
     return cats.slice(0, 2).join(",");
   }
 
-  function csvCellSS(v) {
+  function csvCell(v) {
     const s = String(v || "");
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 
+  function downloadCleanCsv(lines, filename, toastMsg) {
+    const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const toast = document.getElementById("toast");
+    if (toast) {
+      toast.textContent = toastMsg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2400);
+    }
+  }
+
+  window.msExportVecteezyCsv = function () {
+    try {
+      const q = getFullQueueSafe();
+      if (!q || !q.length) return alert("Antrean CSV masih kosong.");
+      const lines = ["Filename,Title,Description,Keywords,License"];
+      q.forEach((it) => {
+        const fn = String(it.filename || it.fileName || it.Filename || it.file || "motion-video.mp4").trim();
+        const title = cleanText(it.title || it.Title || fn.replace(/\.[^/.]+$/, "")).slice(0, 180);
+        const desc = cleanText(it.description || it.desc || it.Description || `${title} seamless loop motion graphics animation`).slice(0, 300);
+        const kw = cleanKeywords(it.keywords || it.Keywords || it.kw || it.tags || "", 5);
+        lines.push([fn, title, desc, kw, "pro"].map(csvCell).join(","));
+      });
+      downloadCleanCsv(lines, `vecteezy-metadata-${new Date().toISOString().slice(0, 10)}.csv`, `CSV Vecteezy (${q.length} video) diunduh!`);
+    } catch (err) {
+      alert("Error CSV Vecteezy: " + err.message);
+    }
+  };
+
   window.msExportShutterstockCsv = function () {
     try {
-      const q = getQueueSafeSS();
-      if (!q || !q.length) {
-        alert("Antrean CSV masih kosong. Tekan '+ Tambah Baris Ini ke Antrean CSV' dulu.");
-        return;
-      }
+      const q = getFullQueueSafe();
+      if (!q || !q.length) return alert("Antrean CSV masih kosong.");
       const lines = ["Filename,Description,Keywords,Categories,Editorial,Mature content"];
       q.forEach((it) => {
         const fn = String(it.filename || it.fileName || it.Filename || it.file || "motion-video.mp4").trim();
-        const rawTitle = cleanSSText(it.title || it.Title || fn.replace(/\.[^/.]+$/, ""));
-        const rawDesc = cleanSSText(it.description || it.desc || it.Description || "");
-        const descSource = rawDesc.length >= 25 ? rawDesc : `${rawTitle} seamless loop motion graphics animation`;
-        const desc = trimDesc200(descSource);
-        const kw = cleanSSKeywords(it.keywords || it.Keywords || it.kw || it.tags || "");
+        const rawTitle = cleanText(it.title || it.Title || fn.replace(/\.[^/.]+$/, ""));
+        const rawDesc = cleanText(it.description || it.desc || it.Description || "");
+        const desc = trimDesc200(rawDesc.length >= 25 ? rawDesc : `${rawTitle} seamless loop motion graphics animation`);
+        const kw = cleanKeywords(it.keywords || it.Keywords || it.kw || it.tags || "", 7);
         const cats = mapShutterstockCategories(it, `${rawTitle} ${rawDesc} ${kw}`);
-        lines.push([fn, desc, kw, cats, "no", "no"].map(csvCellSS).join(","));
+        lines.push([fn, desc, kw, cats, "no", "no"].map(csvCell).join(","));
       });
-
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `shutterstock-metadata-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-      const toast = document.getElementById("toast");
-      if (toast) {
-        toast.textContent = `CSV Shutterstock (${q.length} video) diunduh!`;
-        toast.classList.add("show");
-        setTimeout(() => toast.classList.remove("show"), 2300);
-      }
+      downloadCleanCsv(lines, `shutterstock-metadata-${new Date().toISOString().slice(0, 10)}.csv`, `CSV Shutterstock (${q.length} video) diunduh!`);
     } catch (err) {
       alert("Error CSV Shutterstock: " + err.message);
     }
@@ -872,7 +765,11 @@ FORMAT JAWABAN WAJIB:
   document.addEventListener("click", function (e) {
     const btn = e.target && e.target.closest("button");
     if (!btn) return;
-    if (btn.id === "btnExportShutterstockCsv" || /csv\s*shutterstock/i.test(btn.textContent || "")) {
+    const txt = btn.textContent || "";
+    if (btn.id === "btnExportVecteezyCsv" || /csv\s*vecteezy/i.test(txt)) {
+      e.preventDefault();
+      window.msExportVecteezyCsv();
+    } else if (btn.id === "btnExportShutterstockCsv" || /csv\s*shutterstock/i.test(txt)) {
       e.preventDefault();
       window.msExportShutterstockCsv();
     }
