@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Storyboard 5-Frame Maker (Hemat Kuota)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #0b1120;
+      color: #e2e8f0;
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 1.25rem; color: #38bdf8; margin-bottom: 6px; }
+    .sub { font-size: 0.88rem; color: #94a3b8; margin-bottom: 12px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    label { display: block; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px; }
+    select, input[type="file"] {
+      width: 100%;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.9rem;
+    }
+    .btn {
+      display: inline-block;
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: #0284c7;
+      transition: opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-green { background: #16a34a; }
+    .btn-slate { background: #334155; margin-top: 8px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .progress-wrap {
+      margin-top: 12px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+      height: 12px;
+      display: none;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.2s;
+    }
+    .status {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      min-height: 20px;
+    }
+    .sheet-item {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .sheet-title { font-size: 0.9rem; font-weight: 700; color: #f8fafc; }
+    .sheet-meta { font-size: 0.78rem; color: #94a3b8; }
+    .sheet-img {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      display: block;
+      margin-bottom: 10px;
+    }
+    .tip {
+      font-size: 0.8rem;
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      border-radius: 8px;
+      padding: 9px 11px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>🎬 Storyboard 5-Frame Maker (Offline)</h1>
+      <p class="sub">
+        Otomatis ambil <b>5 frame per video</b> + tulis <b>nama file lengkap</b> menjadi gambar JPG ringan (0 kuota saat proses).
+      </p>
+
+      <div style="margin-bottom: 12px;">
+        <label for="videoInput">1. Pilih Video (.mp4 / .webm — bisa pilih 39 video sekaligus):</label>
+        <input id="videoInput" type="file" accept="video/*" multiple />
+      </div>
+
+      <div class="grid">
+        <div>
+          <label for="perSheet">Jumlah Video per Gambar JPG:</label>
+          <select id="perSheet">
+            <option value="6">6 video / lembar (paling besar)</option>
+            <option value="8" selected>8 video / lembar (39 video = 5 JPG)</option>
+            <option value="10">10 video / lembar (paling ringkas)</option>
+          </select>
+        </div>
+        <div>
+          <label for="sortMode">Urutan Video:</label>
+          <select id="sortMode">
+            <option value="name" selected>Urut Nama File (A–Z)</option>
+            <option value="newest">Terbaru ke Terlama</option>
+            <option value="original">Sesuai Urutan Dipilih</option>
+          </select>
+        </div>
+        <div>
+          <label for="jpgQual">Kualitas JPG:</label>
+          <select id="jpgQual">
+            <option value="0.72">Ringan (~150 KB/lembar)</option>
+            <option value="0.80" selected>Seimbang (~250 KB/lembar)</option>
+            <option value="0.90">Tinggi (~400 KB/lembar)</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="btnStart" class="btn" disabled>2. Buat Storyboard 5 Frame / Video</button>
+
+      <div class="progress-wrap" id="progWrap">
+        <div class="progress-bar" id="progBar"></div>
+      </div>
+      <div class="status" id="statusText">Silakan pilih file video terlebih dahulu.</div>
+
+      <div class="btn-row" id="actionRow" style="display:none;">
+        <button id="btnDownloadAll" class="btn btn-green">↓ Unduh Semua JPG</button>
+        <button id="btnCopyNames" class="btn btn-slate" style="margin-top:0;">📋 Salin Daftar Nama File</button>
+      </div>
+
+      <div class="tip">
+        💡 <b>Tips HP:</b> Proses ini 100% offline. Jangan tutup tab saat progres berjalan. Jika tombol unduh tidak berjalan di Spck, tekan lama pada gambar hasil lalu pilih <b>Simpan gambar</b> (atau buka halaman ini di Google Chrome).
+      </div>
+    </div>
+
+    <div id="results"></div>
+  </div>
+
+  <script>
+    const videoInput = document.getElementById("videoInput");
+    const perSheetEl = document.getElementById("perSheet");
+    const sortModeEl = document.getElementById("sortMode");
+    const jpgQualEl = document.getElementById("jpgQual");
+    const btnStart = document.getElementById("btnStart");
+    const progWrap = document.getElementById("progWrap");
+    const progBar = document.getElementById("progBar");
+    const statusText = document.getElementById("statusText");
+    const actionRow = document.getElementById("actionRow");
+    const btnDownloadAll = document.getElementById("btnDownloadAll");
+    const btnCopyNames = document.getElementById("btnCopyNames");
+    const resultsEl = document.getElementById("results");
+
+    let selectedFiles = [];
+    let generatedSheets = [];
+    let processedNames = [];
+
+    videoInput.addEventListener("change", () => {
+      selectedFiles = Array.from(videoInput.files || []).filter((f) =>
+        f.type.startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(f.name)
+      );
+      if (selectedFiles.length > 0) {
+        btnStart.disabled = false;
+        statusText.textContent = `${selectedFiles.length} video terpilih. Tekan tombol biru untuk mulai.`;
+      } else {
+        btnStart.disabled = true;
+        statusText.textContent = "Tidak ada file video yang dipilih.";
+      }
+    });
+
+    function clearOldResults() {
+      generatedSheets.forEach((s) => {
+        try { URL.revokeObjectURL(s.url); } catch (e) {}
+      });
+      generatedSheets = [];
+      processedNames = [];
+      resultsEl.innerHTML = "";
+      actionRow.style.display = "none";
+    }
+
+    function waitEvent(el, evName, timeoutMs) {
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          el.removeEventListener(evName, onOk);
+          el.removeEventListener("error", onErr);
+          clearTimeout(timer);
+          resolve(ok);
+        };
+        const onOk = () => finish(true);
+        const onErr = () => finish(false);
+        const timer = setTimeout(() => finish(false), timeoutMs);
+        el.addEventListener(evName, onOk, { once: true });
+        el.addEventListener("error", onErr, { once: true });
+      });
+    }
+
+    function waitRafDelay(ms) {
+      return new Promise((resolve) =>
+        requestAnimationFrame(() => setTimeout(resolve, ms))
+      );
+    }
+
+    async function extractFiveFrames(file) {
+      const url = URL.createObjectURL(file);
+      const vid = document.createElement("video");
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.preload = "auto";
+      vid.crossOrigin = "anonymous";
+      vid.src = url;
+
+      const frames = [];
+      let dur = 0;
+      let vw = 0;
+      let vh = 0;
+
+      try {
+        const metaOk = await waitEvent(vid, "loadedmetadata", 8000);
+        if (!metaOk || !vid.videoWidth) {
+          return { ok: false, dur: 0, vw: 0, vh: 0, frames: [] };
+        }
+        dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 5;
+        vw = vid.videoWidth;
+        vh = vid.videoHeight;
+
+        // 5 titik waktu merata: 10%, 30%, 50%, 70%, 90% durasi video
+        const ratios = [0.10, 0.30, 0.50, 0.70, 0.90];
+        const thumbW = 260;
+        const thumbH = 146;
+
+        for (let i = 0; i < ratios.length; i++) {
+          const targetT = Math.min(Math.max(0.08, dur * ratios[i]), Math.max(0.1, dur - 0.08));
+          const seekPromise = waitEvent(vid, "seeked", 5000);
+          vid.currentTime = targetT;
+          await seekPromise;
+          await waitRafDelay(60);
+
+          const c = document.createElement("canvas");
+          c.width = thumbW;
+          c.height = thumbH;
+          const cctx = c.getContext("2d");
+          cctx.fillStyle = "#020617";
+          cctx.fillRect(0, 0, thumbW, thumbH);
+
+          // Fit proporsional agar video 16:9, 1:1, maupun 9:16 tidak terpotong
+          const scale = Math.min(thumbW / vw, thumbH / vh);
+          const dw = vw * scale;
+          const dh = vh * scale;
+          const dx = (thumbW - dw) / 2;
+          const dy = (thumbH - dh) / 2;
+          cctx.drawImage(vid, dx, dy, dw, dh);
+
+          // Label detik kecil di pojok kanan bawah tiap frame
+          const tsLabel = `${targetT.toFixed(1)}s`;
+          cctx.font = "bold 13px monospace";
+          const tw = cctx.measureText(tsLabel).width + 10;
+          cctx.fillStyle = "rgba(0,0,0,0.72)";
+          cctx.fillRect(thumbW - tw - 4, thumbH - 22, tw, 18);
+          cctx.fillStyle = "#f8fafc";
+          cctx.fillText(tsLabel, thumbW - tw + 1, thumbH - 8);
+
+          frames.push(c);
+        }
+
+        return { ok: true, dur, vw, vh, frames };
+      } catch (err) {
+        return { ok: false, dur: 0, vw: 0, vh: 0, frames: [] };
+      } finally {
+        try {
+          vid.pause();
+          vid.removeAttribute("src");
+          vid.load();
+        } catch (e) {}
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function drawSheetCanvas(sheetIndex, totalSheets, items, startNum) {
+      const pad = 20;
+      const thumbW = 260;
+      const thumbH = 146;
+      const gap = 10;
+      const headerH = 38;
+      const rowGap = 14;
+      const rowH = headerH + thumbH + rowGap;
+      const topBannerH = 54;
+
+      const canvasW = pad * 2 + thumbW * 5 + gap * 4; // 1380 px
+      const canvasH = topBannerH + items.length * rowH + pad;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = canvasW;
+      canvas.height = canvasH;
+      const ctx = canvas.getContext("2d");
+
+      // Latar belakang gelap kontras tinggi
+      ctx.fillStyle = "#0b1120";
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // Banner judul lembar
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, 0, canvasW, topBannerH - 6);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 22px system-ui, sans-serif";
+      const endNum = startNum + items.length - 1;
+      ctx.fillText(
+        `STORYBOARD 5-FRAME  |  Lembar ${sheetIndex}/${totalSheets}  |  Video #${startNum} - #${endNum}`,
+        pad,
+        32
+      );
+
+      items.forEach((it, idx) => {
+        const y0 = topBannerH + idx * rowH;
+        const num = startNum + idx;
+
+        // Kotak baris
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(pad - 6, y0, canvasW - (pad - 6) * 2, headerH + thumbH + 6);
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(pad - 6, y0, canvasW - (pad - 6) * 2, headerH + thumbH + 6);
+
+        // Nama file lengkap (otomatis kecilkan font jika nama super panjang agar tidak terpotong)
+        const metaInfo = it.ok ? `  [${it.dur.toFixed(1)}s | ${it.vw}x${it.vh}]` : "  [GAGAL BACA]";
+        const fullLabel = `#${num}  ${it.name}${metaInfo}`;
+        let fontSize = 20;
+        ctx.font = `bold ${fontSize}px monospace`;
+        const maxTextW = canvasW - pad * 2;
+        while (ctx.measureText(fullLabel).width > maxTextW && fontSize > 12) {
+          fontSize--;
+          ctx.font = `bold ${fontSize}px monospace`;
+        }
+        ctx.fillStyle = "#fef08a";
+        ctx.fillText(fullLabel, pad, y0 + 25);
+
+        // Gambar 5 frame berjejer
+        const fy = y0 + headerH;
+        if (it.ok && it.frames.length === 5) {
+          for (let f = 0; f < 5; f++) {
+            const fx = pad + f * (thumbW + gap);
+            ctx.drawImage(it.frames[f], fx, fy, thumbW, thumbH);
+            ctx.strokeStyle = "#475569";
+            ctx.strokeRect(fx, fy, thumbW, thumbH);
+          }
+        } else {
+          ctx.fillStyle = "#7f1d1d";
+          ctx.fillRect(pad, fy, canvasW - pad * 2, thumbH);
+          ctx.fillStyle = "#fecaca";
+          ctx.font = "bold 20px sans-serif";
+          ctx.fillText("Video tidak bisa didecode di browser ini.", pad + 16, fy + 80);
+        }
+      });
+
+      return canvas;
+    }
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    btnStart.addEventListener("click", async () => {
+      if (!selectedFiles.length) return;
+      clearOldResults();
+
+      btnStart.disabled = true;
+      videoInput.disabled = true;
+      progWrap.style.display = "block";
+      progBar.style.width = "0%";
+
+      const files = [...selectedFiles];
+      const sortMode = sortModeEl.value;
+      if (sortMode === "name") {
+        files.sort((a, b) => a.name.localeCompare(b.name));
+      } else if (sortMode === "newest") {
+        files.sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+      }
+
+      const perSheet = parseInt(perSheetEl.value, 10) || 8;
+      const qual = parseFloat(jpgQualEl.value) || 0.80;
+      const total = files.length;
+      const totalSheets = Math.ceil(total / perSheet);
+
+      let currentBatch = [];
+      let sheetIdx = 0;
+
+      for (let i = 0; i < total; i++) {
+        const f = files[i];
+        statusText.textContent = `Memproses video ${i + 1} / ${total}: ${f.name}`;
+        progBar.style.width = `${Math.round((i / total) * 100)}%`;
+
+        const extracted = await extractFiveFrames(f);
+        currentBatch.push({ name: f.name, ...extracted });
+        processedNames.push(`${i + 1}. ${f.name}`);
+
+        const isBatchFull = currentBatch.length === perSheet || i === total - 1;
+        if (isBatchFull) {
+          sheetIdx++;
+          const startNum = i - currentBatch.length + 2;
+          const sheetCanvas = drawSheetCanvas(sheetIdx, totalSheets, currentBatch, startNum);
+
+          const blob = await new Promise((res) => sheetCanvas.toBlob(res, "image/jpeg", qual));
+          const blobUrl = URL.createObjectURL(blob);
+          const fileName = `storyboard-lembar-${String(sheetIdx).padStart(2, "0")}.jpg`;
+          const sizeKB = Math.round(blob.size / 1024);
+
+          generatedSheets.push({ url: blobUrl, fileName, sizeKB, sheetIdx, startNum, count: currentBatch.length });
+
+          // Tampilkan langsung hasil lembar di layar
+          const div = document.createElement("div");
+          div.className = "sheet-item";
+          div.innerHTML = `
+            <div class="sheet-head">
+              <div>
+                <div class="sheet-title">Lembar ${sheetIdx} / ${totalSheets} (Video #${startNum}–#${startNum + currentBatch.length - 1})</div>
+                <div class="sheet-meta">${fileName} • ${sizeKB} KB • ${sheetCanvas.width}×${sheetCanvas.height}px</div>
+              </div>
+            </div>
+            <img class="sheet-img" src="${blobUrl}" alt="${fileName}" />
+            <button type="button" class="btn btn-green">↓ Unduh ${fileName} (${sizeKB} KB)</button>
+          `;
+          div.querySelector("button").addEventListener("click", () => triggerDownload(blobUrl, fileName));
+          resultsEl.appendChild(div);
+
+          // Bersihkan referensi frame agar RAM HP tetap lega
+          currentBatch = [];
+        }
+      }
+
+      progBar.style.width = "100%";
+      const totalKB = generatedSheets.reduce((acc, s) => acc + s.sizeKB, 0);
+      statusText.textContent = `Selesai! ${total} video diringkas jadi ${generatedSheets.length} gambar JPG (Total hanya ~${(totalKB / 1024).toFixed(2)} MB).`;
+      actionRow.style.display = "grid";
+      btnStart.disabled = false;
+      videoInput.disabled = false;
+    });
+
+    btnDownloadAll.addEventListener("click", async () => {
+      for (let i = 0; i < generatedSheets.length; i++) {
+        triggerDownload(generatedSheets[i].url, generatedSheets[i].fileName);
+        await new Promise((r) => setTimeout(r, 650));
+      }
+    });
+
+    btnCopyNames.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(processedNames.join("\n"));
+        statusText.textContent = `Daftar ${processedNames.length} nama file berhasil disalin!`;
+      } catch (e) {
+        alert(processedNames.join("\n"));
+      }
+    });
+  </script>
+</body>
+</html>
