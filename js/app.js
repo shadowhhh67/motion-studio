@@ -1,5 +1,5 @@
 // =========================================================================
-// MOTION STUDIO v7.3 — APPLICATION CONTROLLER
+// MOTION STUDIO v8.0 — INTEGRATED PRO CINEMATIC APPLICATION CONTROLLER
 // Custom AI Code Enabled for ALL 6 Modes + Updated Multi-Engine Prompt AI
 // =========================================================================
 
@@ -66,18 +66,26 @@
 
   const pEngine = $("pEngine"), pCategory = $("pCategory"), pStyle = $("pStyle");
   const pPalette = $("pPalette"), pTheme = $("pTheme"), pExtra = $("pExtra"), promptOutput = $("promptOutput");
-    const pSubTheme = $("pSubTheme");
+  const pSubTheme = $("pSubTheme");
+  const pRefStyle = $("pRefStyle");
   const pBgStyle = $("pBgStyle");
 
   const SUB_THEMES = {
-    tech_ai: ["AI Data Center & Server", "Neural Network Nodes", "Cybersecurity Shield", "Cloud Computing", "Quantum Core", "Futuristic HUD Interface"],
-    business: ["Corporate Growth Analytics", "Fintech & Stock Trading", "Startup Pitch Infographic", "Global Supply Chain", "Digital Marketing Funnel", "KPI Dashboard UI"],
-    education: ["Online Course", "E-Learning", "Back to School", "Education Technology", "Graduation", "Reading & Study", "Digital Library & Audiobook"],
-    healthcare: ["Medical Technology", "Hospital Service", "Doctor Appointment", "Mental Health & Wellness", "DNA Biotech Research", "Health Telemetry Monitor"],
-    seasonal: ["Lunar New Year & Lanterns", "Ramadan & Eid Mosque", "Christmas Winter Night", "New Year Fireworks", "Valentine Floating Hearts", "Spring Easter Pastel"],
-    nature: ["Lo-Fi Nightscape City", "Northern Lights Camping", "Koi Pond & Lotus", "Tropical Beach Sunrise", "Renewable Solar & Wind", "Cozy Rainy Window"],
-    lifestyle: ["Isometric Cozy Gaming Room", "Cozy Lo-Fi Bedroom", "Online Shopping & E-Commerce", "Smart Shopping Cart", "Coffee Shop Minimalist", "Workspace Desk Setup"],
-    abstract: ["Luxury Golden Waves", "Liquid 3D Morphing", "Neon Cyberpunk Grid", "Soft Bokeh Particles", "Minimalist Geometric Loop", "Retro Synthwave Sun"]
+    abstract_bg: ["Luxury Golden Silk Waves", "Liquid 3D Morphing Glass", "Dark Glassmorphism Cards Flow", "Neon Cyberpunk Horizon Grid", "Soft Bokeh Depth Particles", "Geometric Sacred Mandala Loop"],
+    business_infographics: ["Dark Glass KPI Dashboard UI", "Rising Corporate Revenue Bars", "AI Agent Workflow Automation", "Startup Pitch Analytics Cards", "Global Team Network Nodes", "Real-Time Financial Telemetry"],
+    tech_ai: ["AI Chip & Circuit Data Pulse", "Glowing Neural Network Core", "AI Agent Glass UI Workflow", "Cybersecurity Hologram Shield", "Quantum Processor Orbit", "Cloud Data Center Server Matrix"],
+    nature_env: ["Isometric Eco-Island Solar & Wind", "Renewable Green Energy Valley", "Botanical Forest Sunbeams Bokeh", "Smart Water Conservation Drop", "Ocean Silky Gradient Waves", "Northern Lights Night Camping"],
+    space_astronomy: ["Cinematic Eclipse Planet & Gold Rings", "Deep Space Nebula & Starfield", "Orbiting Satellite Telemetry Globe", "Gravity Lens & Cosmic Dust", "Futuristic Galaxy Spiral Core"],
+    titles_typo: ["Opal Style Glass Title Card", "Broadcast News Lower Third", "Bold Editorial Split Headline", "Minimalist Social CTA Pill Buttons", "Luxury Gold Event Opener"],
+    motion_overlays: ["Luxury Gold Bokeh Dust Drift", "Anamorphic Lens Flare & Rays", "Floating Rose Petals & Sparkles", "Hand-Drawn Doodle Motion Accents", "Neon Pulse Transition Frame"],
+    seasonal_cultural: ["Ramadan Kareem Golden Fanous Lanterns", "Eid Mubarak Miniature Clay Mosque", "Chinese Lunar New Year Red Lanterns", "Happy Holi Color Powder Burst", "Christmas Cozy Winter Snowfall", "Valentine 3D Clay Love Letter", "Easter Bunny & Pastel Eggs Diorama"],
+    education_science: ["Futuristic Digital E-Learning Dashboard", "3D Atom & Molecular Orbit", "Interactive Online Classroom Vector", "Isometric Science Lab & Microscope", "Smart Digital Library & Study Desk"],
+    medical_health: ["3D Rotating DNA Double Helix & Plexus", "Minimalist Glowing ECG Heartbeat Shield", "3D Clay Medical First Aid Kit", "Biotech Cellular Immunity Pulse", "Telemedicine Health App Interface"],
+    architecture_const: ["Dense Isometric Smart Eco-City Traffic", "Pastel 3D Clay Smart Home IoT", "Night City Skyline Glowing Windows", "Isometric Urban Construction Progress", "Architectural Blueprint Draw-In"],
+    food_beverage: ["3D Clay Steaming Coffee Mug & Beans", "Healthy 3D Clay Salad Bowl Drop", "Hand-Drawn Ramadan Iftar Meal", "Cozy Cafe Minimalist Menu Loop", "Organic Farm-to-Table Icons"],
+    finance_economy: ["3D Clay Golden Piggy Bank & Coins", "Dark Gold Stock Candlestick HUD", "Fintech Contactless Payment Flow", "Crypto & Blockchain Ledger Nodes", "Wealth Growth Rising Coins Arrow"],
+    transport_industry: ["3D Clay Electric Car EV Charging", "Isometric Cross-Border Logistics Hub", "Smart Delivery Package Tracking", "High-Speed Train Mountain Bridge", "Automated Smart Factory Conveyor"],
+    social_marketing: ["3D Clay E-Commerce Shopping Bag Promo", "Bouncy Social Media Like & Bell Pop-Up", "VIP Loyalty Rewards Crown & Gift", "5-Star Customer Review Dashboard", "Creator Subscribe & Follow Overlay"]
   };
 
   function refreshSubThemes() {
@@ -101,6 +109,9 @@
   const optSeed = $("optSeed"), optSeamless = $("optSeamless");
   const optBgMode = $("optBgMode"), optBgColor = $("optBgColor");
   const optBitrate = $("optBitrate"), optGrain = $("optGrain"), grainLabel = $("grainLabel");
+  const optProEnabled = $("optProEnabled"), optBloom = $("optBloom"), valBloom = $("valBloom");
+  const optVignette = $("optVignette"), valVignette = $("valVignette");
+  const optProLighting = $("optProLighting"), optAntiNoise = $("optAntiNoise"), optCameraBreath = $("optCameraBreath");
   const deviceWarningBox = $("deviceWarningBox"), renderWarningBox = $("renderWarningBox");
 
   const sumDim = $("sumDim"), sumTime = $("sumTime"), sumFormat = $("sumFormat"), sumBitrate = $("sumBitrate");
@@ -113,12 +124,12 @@
   const btnStartBulk = $("btnStartBulk"), btnClearBulk = $("btnClearBulk");
 
   const MODE_HINTS = {
-    canvas: `<strong>Canvas 2D:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng</code>.`,
-    svg: `<strong>SVG Motion:</strong> Variabel aktif <code>w, h, t, progress, palette, style, rng</code>. Kembalikan string <code>&lt;svg&gt;...&lt;/svg&gt;</code> atau tempel tag SVG langsung.`,
-    css: `<strong>CSS Motion:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng, cssConfig</code> (bisa menggambar di <code>ctx</code> atau mengembalikan string HTML/CSS <code>&lt;div&gt;...&lt;/div&gt;</code>).`,
-    webgl: `<strong>WebGL 3D (Three.js):</strong> Variabel aktif <code>THREE, scene, camera, group, t, progress, palette, style, rng, store</code>. Buat mesh sekali di dalam <code>if (!store.ready)</code> agar hemat RAM.`,
-    hybrid: `<strong>Hybrid Engine:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng, helpers</code> (<code>drawBg, drawCanvas, drawSvg, drawWebgl, drawCss, drawAssets</code>).`,
-    asset: `<strong>Aset PNG:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng, layers, helpers</code> (<code>drawBg, drawAllLayers, drawLayer</code>).`
+    canvas: `<strong>Canvas 2D v8.0:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng, EASE, FX</code> (+ global <code>MS_EASE</code> &amp; <code>MS_PRO_FX</code>).`,
+    svg: `<strong>SVG Motion v8.0:</strong> Variabel aktif <code>w, h, t, progress, palette, style, rng, EASE, FX</code>. Filter <code>url(#msProGlow)</code> &amp; <code>url(#msProSoftShadow)</code> otomatis tersedia.`,
+    css: `<strong>CSS Motion v8.0:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng, cssConfig, EASE, FX</code>.`,
+    webgl: `<strong>WebGL 3D v8.0 (Three.js):</strong> Variabel aktif <code>THREE, scene, camera, group, t, progress, palette, style, rng, store, EASE, FX</code>. 3-Point Studio Light &amp; Soft Shadows aktif otomatis.`,
+    hybrid: `<strong>Hybrid Engine v8.0:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng, helpers, EASE, FX</code>.`,
+    asset: `<strong>Aset PNG v8.0:</strong> Variabel aktif <code>ctx, w, h, t, progress, palette, style, rng, layers, helpers, EASE, FX</code>.`
   };
 
   // STATE APLIKASI (Custom code & draft dipisah per mode!)
@@ -137,7 +148,8 @@
       asset: ENG.getSampleCode("asset")
     },
     seed: 1337, speed: 1, seamless: true, dur: 10, fps: 30,
-    resPreset: "fhd1080", previewQual: "medium", bitrate: 16000000, grain: 4,
+    resPreset: "fhd1080", previewQual: "medium", bitrate: 16000000, grain: 0,
+    proFx: { enabled: true, bloom: 28, vignette: 18, proLighting: true, antiNoiseLock: true, cameraBreath: false },
     bgOpt: { mode: "palette", color: "#070b1a" },
     cssConfig: { preset: "kinetic", title: "AI INFRASTRUCTURE", subtitle: "Next-Gen Digital Motion Loop", badge: "TRENDING 2026" },
     webglConfig: { preset: "abstract_torus", wireframe: false },
@@ -169,6 +181,7 @@
       speed: appState.speed,
       seamless: appState.seamless,
       grain: appState.grain,
+      proFx: { ...appState.proFx },
       useCustomCode: isCustomOn(appState.mode),
       bgOpt: appState.bgOpt,
       cssConfig: appState.cssConfig,
@@ -204,9 +217,7 @@
     populateSelect(pEngine, engs, (x) => x.id, (x) => `${x.name} — ${x.desc}`);
     populateSelect(hybridCombo, CFG.HYBRID_COMBOS, (x) => x.id, (x) => x.name);
     populateSelect(optResPreset, Object.values(RND.RESOLUTION_PRESETS), (x) => x.id, (x) => x.label);
-      if (pCategory) pCategory.addEventListener("change", () => { refreshSubThemes(); buildAIPrompt(); });
-      if (pSubTheme) pSubTheme.addEventListener("change", buildAIPrompt);
-      if (pBgStyle) pBgStyle.addEventListener("change", buildAIPrompt);
+    refreshSubThemes();
   }
 
   function renderPalettePreview() {
@@ -805,11 +816,21 @@
     renderTrendDashboard(); showToast("Keyword pribadi ditambahkan!");
   });
 
-  // 6. PROMPT AI GENERATOR (KONTRAK KODE KUSTOM UNTUK SEMUA 6 MODE!)
-    function buildAIPrompt() {
-    const eng = CFG.ENGINES[pEngine.value] || CFG.ENGINES.svg;
+  // 6. MASTER DIRECTOR PROMPT AI GENERATOR v8.0 (KUALITAS REFERENSI PRO — SEMUA 6 ENGINE)
+  const REF_STYLE_GUIDES = {
+    auto: "Sesuaikan arahan visual terbaik dengan Gaya Visual & Engine terpilih: wajib punya kedalaman 5 lapis, bayangan jatuh (contact shadow), kilau cahaya tepi (rim-light / specular highlight), kurva easing non-linear, dan gerak mikro berlapis.",
+    opal_glass: "ARAHAN REFERENSI DARK GLASSMORPHISM UI (ala Opal / Apple Keynote): Gunakan kartu kaca gelap transparan dengan efek specular sheen di sudut atas, sapuan cahaya pinggir bergerak (border glow sweep), drop shadow lembut, grafik/ikon bercahaya di dalam kartu, transisi cepat lalu mendarat sangat lembut memakai EASE.easeOutExpo() dan kemunculan bertahap EASE.stagger(), serta kemiringan kamera 2.5D halus.",
+    blender_clay: "ARAHAN REFERENSI 3D CLAY & DIORAMA BOUNCY (ala Blender Motion): Bentuk objek membulat empuk dengan pencahayaan studio 3-titik (Key hangat + Fill sejuk + Rim-Light terang di tepi), contact shadow halus tepat di bawah objek di lantai/panggung, gerakan membal alami (squash & stretch halus) menggunakan EASE.spring(t, 180, 14) dan EASE.easeOutBack(), serta sudut pandang panggung bersih.",
+    shutterstock_4k: "ARAHAN REFERENSI BESTSELLER SHUTTERSTOCK 4K (AI Chip / DNA / Neural / Workflow): Komposisi kontras tinggi di latar gelap elegan, jaringan titik koneksi plexus (FX.canvas.drawPlexusNetwork) atau aliran pulsa data bercahaya (FX.canvas.drawDataPulsePath), efek kedalaman bokeh depan/belakang (depth-of-field), inti energi berdenyut harmonis, dan gerak kamera orbital/dolly yang tenang dan mahal.",
+    iso_world: "ARAHAN REFERENSI DENSE ISOMETRIC CITY / DIORAMA MIKRO: Bangun grid isometrik 30° yang presisi dengan shading 3 sisi (atas paling terang, kiri sedang, kanan gelap), bayangan jatuh seragam, dan minimal 3 jenis objek mikro bergerak serentak secara seamless loop (misalnya kendaraan cahaya, kincir berputar, jendela berkedip, atau paket berjalan).",
+    cinematic_3d: "ARAHAN REFERENSI CINEMATIC RIM-LIGHT & VOLUMETRIC ECLIPSE: Pencahayaan dramatis dengan sinar cahaya volumetrik lembut (light rays), halo/rim-light kuat di sekeliling siluet hero, partikel debu cahaya melayang pada 2 lapisan kecepatan (parallax), gradasi langit/ruang kaya warna tanpa banding, dan gerakan kamera lambat sinematik."
+  };
+
+  function buildAIPrompt() {
+    const eng = CFG.ENGINES[pEngine.value] || CFG.ENGINES.canvas;
     const cat = CFG.getCategory(pCategory.value);
-    const subTheme = (pSubTheme && pSubTheme.value) ? pSubTheme.value : cat.ideas[0];
+    const subTheme = (pSubTheme && pSubTheme.value) ? pSubTheme.value : (cat.ideas && cat.ideas[0]) || cat.name;
+    const refKey = (pRefStyle && pRefStyle.value) ? pRefStyle.value : "auto";
     const bgMode = (pBgStyle && pBgStyle.value) ? pBgStyle.value : "scene";
     const st = CFG.getStyle(pStyle.value);
     const pal = CFG.getPalette(pPalette.value);
@@ -818,60 +839,93 @@
     const dims = RND.getTargetDimensions();
 
     const bgRuleMap = {
-      scene: "Gambar latar belakang scene penuh dengan gradient langit/atmosfer kaya kedalaman.",
-      dark: `Gunakan latar belakang studio gelap elegan (${pal.bg}) dengan pencahayaan rim-light & glow kontras.`,
-      greenscreen: "WAJIB gunakan latar belakang hijau polos #00FF00 (Green Screen Chroma Key) tanpa elemen warna hijau pada objek utama.",
-      transparent: "WAJIB biarkan latar belakang TRANSPARAN penuh (jangan gambar rect/fill background) agar siap ekspor Alpha."
+      scene: `WAJIB gambar latar penuh solid/gradient sinematik kaya kedalaman (gunakan FX.canvas.ensureCleanBackdrop atau radial+linear gradient dari palette.bg). DILARANG membiarkan kanvas transparan agar 0% noise saat ekspor MP4.`,
+      dark: `WAJIB gunakan latar Dark Studio elegan (${pal.bg} dengan radial ambient glow lembut di belakang objek utama) agar efek rim-light & bloom tampil mewah dan bebas noise.`,
+      greenscreen: "WAJIB gunakan latar belakang hijau murni #00FF00 (Green Screen Chroma Key) tepat di awal frame tanpa gradient/bayangan ke background dan tanpa elemen warna hijau pada objek utama.",
+      light: "WAJIB gunakan latar Clean Bright Studio (#f8fafc ke #e2e8f0) dengan contact shadow abu-abu lembut di bawah objek utama agar tampak bersih seperti iklan Apple/Korporat."
     };
 
     let contract = "";
     if (eng.id === "svg") {
-      contract = `1. Kembalikan HANYA isi kode JavaScript yang diakhiri: return \`<svg xmlns="http://www.w3.org/2000/svg" width="\${w}" height="\${h}" viewBox="0 0 \${w} \${h}">...</svg>\`;\n2. Variabel tersedia: w, h, t, progress (0..1), palette (bg, primary, secondary, accent, support), style, rng.\n3. Manfaatkan <defs> (<linearGradient>, <radialGradient>, filter glow halus) untuk detail ilustrasi vektor kelas premium.`;
+      contract = [
+        `1. Kembalikan HANYA isi kode JavaScript yang diakhiri: return \`<svg xmlns="http://www.w3.org/2000/svg" width="\${w}" height="\${h}" viewBox="0 0 \${w} \${h}">...</svg>\`;`,
+        `2. Variabel aktif: w, h, t, progress (0..1), palette (bg, primary, secondary, accent, support), style, rng, EASE, FX.`,
+        `3. Filter Pro sudah disuntikkan otomatis: gunakan filter="url(#msProGlow)" untuk elemen cahaya dan filter="url(#msProSoftShadow)" untuk bayangan jatuh lembut, plus <linearGradient>/<radialGradient> di <defs> agar tidak flat.`
+      ].join("\n");
     } else if (eng.id === "canvas") {
-      contract = `1. Kembalikan HANYA isi kode JavaScript untuk menggambar 1 frame Canvas 2D (tanpa <html>/<script>/requestAnimationFrame).\n2. Variabel tersedia: ctx, w, h, t, progress (0..1), palette, style, rng.`;
+      contract = [
+        `1. Kembalikan HANYA isi kode JavaScript untuk menggambar 1 frame Canvas 2D (TANPA <html>, <script>, atau requestAnimationFrame).`,
+        `2. Variabel aktif: ctx, w, h, t, progress (0..1), palette (bg, primary, secondary, accent, support), style, rng, EASE, FX.`,
+        `3. Manfaatkan helper Pro v8.0 yang SUDAH TERSEDIA di objek FX & EASE:`,
+        `   - Easing Pro: EASE.easeOutExpo(u), EASE.easeInOutCubic(u), EASE.spring(u, 180, 14), EASE.easeOutBack(u), EASE.stagger(progress, i, total), EASE.loopWave(progress, freq, phase), EASE.loopPulse(progress, freq, phase), EASE.loopEnterHoldExit(progress, 0.16, 0.84).`,
+        `   - Visual Pro: FX.canvas.ensureCleanBackdrop(ctx, w, h, topCol, botCol), FX.canvas.drawGlassCard(ctx, x, y, cw, ch, r, { accentColor, sweepProgress }), FX.canvas.drawGlowOrb(ctx, x, y, r, color, alpha), FX.canvas.drawPlexusNetwork(ctx, pts, opts), FX.canvas.drawDataPulsePath(ctx, pts, prog, opts), FX.camera.apply25DCamera(ctx, w, h, progress, { zoomAmp: 0.03, panX: 12, panY: 6, tiltDeg: 0.4 }).`
+      ].join("\n");
     } else if (eng.id === "css") {
-      contract = `1. Kembalikan HANYA isi kode JavaScript untuk mode CSS Motion yang menggambar di ctx atau mengembalikan string HTML/CSS inline.\n2. Variabel tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, cssConfig.`;
+      contract = [
+        `1. Kembalikan HANYA isi kode JavaScript untuk mode CSS Motion yang menggambar tipografi & UI glassmorphism tajam langsung di ctx (lebih tajam saat render 1080p/4K).`,
+        `2. Variabel aktif: ctx, w, h, t, progress (0..1), palette, style, rng, cssConfig (title, subtitle, badge), EASE, FX.`,
+        `3. Gunakan FX.canvas.drawGlassCard(), EASE.easeOutExpo(), dan EASE.stagger() untuk transisi teks & kartu UI ala Apple/Opal.`
+      ].join("\n");
     } else if (eng.id === "webgl") {
-      contract = `1. Kembalikan HANYA isi kode JavaScript Three.js (tanpa membuat WebGLRenderer/Scene baru).\n2. Variabel tersedia: THREE, scene, camera, group, t, progress (0..1), palette, style, rng, store.\n3. Buat seluruh mesh SEKALI SAJA di dalam if (!store.ready) { store.ready = true; ... group.add(...); } lalu animasikan di luar blok if.`;
+      contract = [
+        `1. Kembalikan HANYA isi kode JavaScript Three.js (TANPA membuat WebGLRenderer/Scene baru — Motion Studio v8.0 sudah mengaktifkan ACESFilmicToneMapping, Soft Shadows PCF, dan 3-Point Studio Lighting + Rim Light secara otomatis!).`,
+        `2. Variabel aktif: THREE, scene, camera, group, t, progress (0..1), palette, style, rng, store, EASE, FX.`,
+        `3. WAJIB buat seluruh geometri, material, dan lantai bayangan SEKALI SAJA di dalam: if (!store.ready) { store.ready = true; ... group.add(...); } lalu animasikan properti position/rotation/scale di luar blok if.`,
+        `4. Gunakan material berkualitas studio: FX.three.makeClayMaterial(THREE, color), FX.three.makeGlassMaterial(THREE, color), FX.three.makeMetallicMaterial(THREE, color), FX.three.makeGlowMaterial(THREE, color, 1.4), serta tambahkan alas/panggung penerima bayangan (receiveShadow = true) agar contact shadow tampak nyata ala Blender.`,
+        `5. Gerakkan kamera secara orbital tenang & mulus dengan: const cam = FX.camera.getOrbitPose(progress, { radius: 6.2, height: 2.2, arc: 0.35, dollyAmp: 0.25 }); camera.position.set(cam.x, cam.y, cam.z); camera.lookAt(0, 0, 0);`
+      ].join("\n");
     } else if (eng.id === "hybrid") {
-      contract = `1. Kembalikan HANYA isi kode JavaScript untuk mode Hybrid.\n2. Variabel tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, helpers (drawBg, drawCanvas, drawSvg, drawWebgl, drawCss, drawAssets).`;
+      contract = [
+        `1. Kembalikan HANYA isi kode JavaScript untuk mode Hybrid Multi-Layer.`,
+        `2. Variabel aktif: ctx, w, h, t, progress (0..1), palette, style, rng, helpers (drawBg, drawCanvas, drawSvg, drawWebgl, drawCss, drawAssets), EASE, FX.`,
+        `3. Gabungkan latar sinematik + elemen 3D/vektor + kartu UI kaca FX.canvas.drawGlassCard() dengan gerak EASE.easeOutExpo & EASE.stagger.`
+      ].join("\n");
     } else {
-      contract = `1. Kembalikan HANYA isi kode JavaScript untuk mode Aset PNG.\n2. Variabel tersedia: ctx, w, h, t, progress (0..1), palette, style, rng, layers, helpers (drawBg, drawAllLayers, drawLayer).`;
+      contract = [
+        `1. Kembalikan HANYA isi kode JavaScript untuk mode Aset PNG.`,
+        `2. Variabel aktif: ctx, w, h, t, progress (0..1), palette, style, rng, layers, helpers (drawBg, drawAllLayers, drawLayer), EASE, FX.`,
+        `3. Beri efek cahaya belakang (FX.canvas.drawGlowOrb), contact shadow di bawah layer, dan gerak membal EASE.spring() / EASE.loopWave().`
+      ].join("\n");
     }
 
-    promptOutput.value = `Buatkan kode animasi microstock BERKUALITAS TINGGI & DETAIL SINEMATIK untuk Motion Studio v7.4.
+    promptOutput.value = `Bertindaklah sebagai Senior Motion Designer (After Effects / Blender / Cinema 4D) dan Creative Coder ahli. Buatkan kode JavaScript animasi microstock KUALITAS PREMIUM (Shutterstock & Adobe Stock 4K Ready) untuk Motion Studio v8.0.
 
 SPESIFIKASI PRODUKSI:
 - Animation Engine: ${eng.name}
-- Tema Utama: ${cat.name}
-- Tema Spesifik: ${subTheme}
-- Konsep Detail: ${theme}
+- Kategori & Sub-Tema: ${cat.name} — ${subTheme}
+- Konsep Utama: ${theme}
 - Gaya Visual: ${st.name} (${st.traits})
-- Latar Belakang: ${bgRuleMap[bgMode]}
 - Palet Warna (${pal.name}): ${pal.promptDesc}
-- Output Target: ${dims.w}×${dims.h}, ${appState.fps} FPS, Durasi ${appState.dur} detik, Seamless Loop${extra ? `\n- Catatan Tambahan: ${extra}` : ""}
+- Latar Belakang: ${bgRuleMap[bgMode]}
+- Target Output: ${dims.w}×${dims.h} (${appState.fps} FPS), Durasi ${appState.dur} detik, 100% Seamless Loop${extra ? `\n- Catatan Khusus: ${extra}` : ""}
 
-STANDAR DETAIL & KEHALUSAN (WAJIB):
-- Bangun minimal 5 lapisan kedalaman (depth layering): (1) Latar/Atmosfer sesuai aturan background, (2) Siluet/Arsitektur midground, (3) Objek utama (hero) yang detail dengan shading, highlight & proporsi rapi, (4) Partikel mikro hidup (cahaya melayang, kelopak, hujan halus, atau refleksi air/lantai), (5) Finishing glow & vignette lembut.
-- Gunakan gerakan organik & smooth (gelombang sinus harmonis, parallax halus, dan seamless loop 100% menggunakan progress * Math.PI * 2 tanpa patah di akhir durasi).
+ARAHAN KUALITAS VISUAL PRO (v8.0):
+- ${REF_STYLE_GUIDES[refKey] || REF_STYLE_GUIDES.auto}
+- WAJIB 5 LAPISAN KEDALAMAN: (1) Background studio/atmosfer solid kaya gradasi, (2) Elemen kedalaman midground/grid/siluet, (3) Objek Hero detail tinggi dengan shading radial/linear, highlight tepi (rim-light), dan contact shadow di lantai/panggung, (4) Elemen sekunder/mikro yang bergerak bergantian (stagger), (5) Partikel cahaya/bokeh halus dengan additive blending (lighter/screen).
+- ANTI-KAKU (PRO MOTION): DILARANG gerakan linear kaku atau semua elemen muncul serentak. Wajib gunakan kurva non-linear EASE.spring(), EASE.easeOutExpo(), EASE.stagger(), serta secondary motion (pantulan halus, rotasi mikro, dan pergerakan kamera lembut).
 
-ATURAN TEKNIS WAJIB:
+ATURAN TEKNIS KETAT (WAJIB DIPATUHI AGAR 0 ERROR & 0 NOISE):
 ${contract}
-4. Bebas merek dagang, logo nyata, atau teks berhak cipta.
-5. Kembalikan HANYA dalam 1 blok kode JavaScript siap tempel tanpa penjelasan panjang.`;
+- SEAMLESS LOOP 100%: Semua posisi, rotasi, warna, dan partikel saat progress === 0 HARUS identik persis dengan progress === 1 (wajib berbasis kelipatan progress * Math.PI * 2 — JANGAN gunakan nilai waktu t yang tidak berulang!).
+- ANTI-FLICKER / ANTI-NOISE: DILARANG KERAS memanggil Math.random() di dalam render loop! Gunakan HANYA fungsi rng() deterministik yang tersedia agar partikel/objek tidak berkedip kasar.
+- RESPONSIF MULTI-RESOLUSI: Semua koordinat & ukuran WAJIB proporsional memakai w, h, dan const s = Math.min(w, h) (JANGAN hardcode piksel 640x360).
+- AMAN KOMERSIAL MICROSTOCK: Tanpa logo merek nyata, tanpa wajah manusia realistis, tanpa teks panjang berantakan.
+- OUTPUT BERSIH: Berikan HANYA 1 blok kode JavaScript siap tempel langsung ke Motion Studio (tanpa penjelasan panjang).`;
   }
 
+  [pEngine, pCategory, pSubTheme, pRefStyle, pBgStyle, pStyle, pPalette].forEach((el) => {
+    if (!el) return;
+    el.addEventListener("change", () => {
+      if (el === pCategory) refreshSubThemes();
+      buildAIPrompt();
+    });
+  });
 
-  [pEngine, pCategory, pStyle, pPalette].forEach((el) => el.addEventListener("change", buildAIPrompt));
-  if (pCategory) pCategory.addEventListener("change", () => { refreshSubThemes(); buildAIPrompt(); });
-if (pSubTheme) pSubTheme.addEventListener("change", buildAIPrompt);
-if (pBgStyle) pBgStyle.addEventListener("change", buildAIPrompt);
-
-  $("btnBuildPrompt").addEventListener("click", () => { buildAIPrompt(); showToast("Prompt diperbarui!"); });
+  $("btnBuildPrompt").addEventListener("click", () => { buildAIPrompt(); showToast("Master Prompt v8.0 diperbarui!"); });
   $("btnCopyPrompt").addEventListener("click", async () => {
     buildAIPrompt();
     try { await navigator.clipboard.writeText(promptOutput.value); } catch (e) { promptOutput.select(); document.execCommand("copy"); }
-    showToast("Prompt disalin!");
+    showToast("Master Prompt v8.0 disalin!");
   });
 
   // 7. SETTING, RENDER, SEED BATCH & BULK FILE RENDER
@@ -900,10 +954,56 @@ if (pBgStyle) pBgStyle.addEventListener("change", buildAIPrompt);
     appState.bgOpt = { mode: optBgMode.value, color: optBgColor.value };
     appState.bitrate = parseInt(optBitrate.value, 10) || 16000000;
     appState.grain = parseInt(optGrain.value, 10) || 0; grainLabel.textContent = `${appState.grain}%`;
+    if (optProEnabled) {
+      appState.proFx = {
+        enabled: optProEnabled.checked,
+        bloom: parseInt(optBloom.value, 10) || 0,
+        vignette: parseInt(optVignette.value, 10) || 0,
+        proLighting: optProLighting.checked,
+        antiNoiseLock: optAntiNoise.checked,
+        cameraBreath: optCameraBreath.checked
+      };
+      if (valBloom) valBloom.textContent = `${appState.proFx.bloom}%`;
+      if (valVignette) valVignette.textContent = `${appState.proFx.vignette}%`;
+    }
     updateSummaryAndWarnings(); saveAutoState();
   }
-  [optResPreset, optDuration, optFps, optPreviewQual, optSpeed, optSeed, optSeamless, optBgMode, optBgColor, optBitrate, optGrain].forEach((el) => {
+  [optResPreset, optDuration, optFps, optPreviewQual, optSpeed, optSeed, optSeamless, optBgMode, optBgColor, optBitrate, optGrain, optProEnabled, optBloom, optVignette, optProLighting, optAntiNoise, optCameraBreath].forEach((el) => {
+    if (!el) return;
     el.addEventListener("input", syncSettingsFromUI); el.addEventListener("change", syncSettingsFromUI);
+  });
+
+  function applyProFxToUI() {
+    if (!optProEnabled) return;
+    const p = appState.proFx || { enabled: true, bloom: 28, vignette: 18, proLighting: true, antiNoiseLock: true, cameraBreath: false };
+    optProEnabled.checked = Boolean(p.enabled);
+    optBloom.value = p.bloom; if (valBloom) valBloom.textContent = `${p.bloom}%`;
+    optVignette.value = p.vignette; if (valVignette) valVignette.textContent = `${p.vignette}%`;
+    optProLighting.checked = Boolean(p.proLighting);
+    optAntiNoise.checked = Boolean(p.antiNoiseLock);
+    optCameraBreath.checked = Boolean(p.cameraBreath);
+  }
+
+  const PRO_FX_PRESETS = {
+    cinematic: { enabled: true, bloom: 34, vignette: 24, proLighting: true, antiNoiseLock: true, cameraBreath: false },
+    clay3d:    { enabled: true, bloom: 20, vignette: 14, proLighting: true, antiNoiseLock: true, cameraBreath: false },
+    corporate: { enabled: true, bloom: 0,  vignette: 0,  proLighting: true, antiNoiseLock: true, cameraBreath: false },
+    off:       { enabled: false, bloom: 0, vignette: 0,  proLighting: false, antiNoiseLock: true, cameraBreath: false }
+  };
+
+  document.querySelectorAll(".pro-preset-btn[data-pro-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".pro-preset-btn[data-pro-preset]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const preset = PRO_FX_PRESETS[btn.dataset.proPreset];
+      if (preset) {
+        appState.proFx = { ...appState.proFx, ...preset };
+        applyProFxToUI();
+        updateSummaryAndWarnings();
+        saveAutoState();
+        showToast(`Profil Pro FX: ${btn.textContent.trim()}`);
+      }
+    });
   });
 
   function rollNewSeed() {
@@ -932,7 +1032,7 @@ if (pBgStyle) pBgStyle.addEventListener("change", buildAIPrompt);
     setRenderBusyUI(true); resultBox.style.display = "none"; appState.lastRenderedFile = null; btnShareVideo.style.display = "none";
     const res = await RND.renderVideoAsync({
       presetId: appState.resPreset, fps: appState.fps, bitrate: appState.bitrate, dur: appState.dur,
-      filePrefix: prefixOverride || `ms7-${appState.mode}-${appState.styleId}-s${appState.seed}`,
+      filePrefix: prefixOverride || `ms8-${appState.mode}-${appState.styleId}-s${appState.seed}`,
       onProgress: (pct) => { progressBar.style.width = `${pct}%`; progressText.textContent = `Merekam ${appState.mode.toUpperCase()}... ${pct}%`; }
     });
     setRenderBusyUI(false);
@@ -1024,6 +1124,7 @@ if (pBgStyle) pBgStyle.addEventListener("change", buildAIPrompt);
       if (d.resPreset && RND.RESOLUTION_PRESETS[d.resPreset]) appState.resPreset = d.resPreset;
       if (d.previewQual) appState.previewQual = d.previewQual; if (d.bitrate) appState.bitrate = d.bitrate;
       if (d.grain !== undefined) appState.grain = d.grain; if (d.bgOpt) appState.bgOpt = d.bgOpt;
+      if (d.proFx) appState.proFx = { ...appState.proFx, ...d.proFx };
       if (d.cssConfig) appState.cssConfig = { ...appState.cssConfig, ...d.cssConfig };
       if (d.webglConfig) appState.webglConfig = { ...appState.webglConfig, ...d.webglConfig };
       if (d.hybridConfig) appState.hybridConfig = { ...appState.hybridConfig, ...d.hybridConfig };
@@ -1118,6 +1219,7 @@ if (pBgStyle) pBgStyle.addEventListener("change", buildAIPrompt);
   optSeed.value = appState.seed; optSeamless.checked = appState.seamless;
   optBgMode.value = appState.bgOpt.mode; optBgColor.value = appState.bgOpt.color;
   optBitrate.value = appState.bitrate; optGrain.value = appState.grain; grainLabel.textContent = `${appState.grain}%`;
+  applyProFxToUI();
   cssPreset.value = appState.cssConfig.preset; cssTitle.value = appState.cssConfig.title;
   cssSubtitle.value = appState.cssConfig.subtitle; cssBadge.value = appState.cssConfig.badge;
   webglPreset.value = appState.webglConfig.preset; webglWireframe.checked = Boolean(appState.webglConfig.wireframe);

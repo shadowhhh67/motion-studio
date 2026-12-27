@@ -674,3 +674,4 @@
     console.log("[Motion Studio] Pro FX " + MS_PRO_FX.version + " siap digunakan.");
   } catch (e) {}
 })(window);
+  

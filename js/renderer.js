@@ -1,5 +1,5 @@
 // =========================================================================
-// MOTION STUDIO v7.5 — OFFLINE WEBCODECS MP4 + FALLBACK MEDIARECORDER
+// MOTION STUDIO v8.0 — PRO CINEMATIC COMPOSITOR + OFFLINE WEBCODECS MP4
 // Zero-Stutter Frame-by-Frame MP4 Encoder (Exact Duration, Constant FPS)
 // =========================================================================
 
@@ -246,6 +246,106 @@ window.MS_RENDERER = (function () {
     ctx.restore();
   }
 
+  // 4B. PRO FX v8.0 COMPOSITOR (Soft Bloom + Cinematic Vignette + Anti-Noise Lock)
+  let _gsProbeCanvas = null;
+  let _gsProbeCtx = null;
+  let _compBaseCanvas = null;
+  let _compBaseCtx = null;
+
+  function isCanvasGreenScreen(srcCanvas, stateObj) {
+    if (stateObj && stateObj.bgOpt && stateObj.bgOpt.mode === "greenscreen") return true;
+    if (
+      stateObj && stateObj.mode === "asset" &&
+      ENGINES.asset && ENGINES.asset.store &&
+      ENGINES.asset.store.bgType === "solid" &&
+      String(ENGINES.asset.store.bgValue || "").toLowerCase() === "#00ff00"
+    ) return true;
+    try {
+      if (!_gsProbeCanvas) {
+        _gsProbeCanvas = document.createElement("canvas");
+        _gsProbeCanvas.width = 4;
+        _gsProbeCanvas.height = 4;
+        _gsProbeCtx = _gsProbeCanvas.getContext("2d", { willReadFrequently: true });
+      }
+      _gsProbeCtx.clearRect(0, 0, 4, 4);
+      _gsProbeCtx.drawImage(srcCanvas, 0, 0, 4, 4);
+      const data = _gsProbeCtx.getImageData(0, 0, 4, 4).data;
+      const corners = [0, 3, 12, 15];
+      let hits = 0;
+      for (let i = 0; i < corners.length; i++) {
+        const off = corners[i] * 4;
+        if (data[off + 3] > 230 && data[off + 1] > 195 && data[off] < 95 && data[off + 2] < 95) hits++;
+      }
+      return hits >= 3;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function applyAntiNoiseSolidUnderlay(targetCtx, w, h, stateObj) {
+    const FX = window.MS_PRO_FX;
+    const pfx = stateObj && stateObj.proFx;
+    if (!FX || !pfx || !pfx.enabled || !pfx.antiNoiseLock) return;
+    if (stateObj.bgOpt && stateObj.bgOpt.mode === "greenscreen") return;
+    if (!isRendering && stateObj.bgOpt && stateObj.bgOpt.mode === "transparent") return;
+
+    try {
+      if (!_compBaseCanvas) {
+        _compBaseCanvas = document.createElement("canvas");
+        _compBaseCtx = _compBaseCanvas.getContext("2d");
+      }
+      if (_compBaseCanvas.width !== w || _compBaseCanvas.height !== h) {
+        _compBaseCanvas.width = w;
+        _compBaseCanvas.height = h;
+      }
+      const pal = stateObj.palette || { bg: "#070b1a" };
+      _compBaseCtx.save();
+      _compBaseCtx.globalCompositeOperation = "source-over";
+      _compBaseCtx.globalAlpha = 1;
+      FX.canvas.ensureCleanBackdrop(_compBaseCtx, w, h, pal.bg || "#070b1a", "#060913");
+      _compBaseCtx.drawImage(targetCtx.canvas, 0, 0, w, h);
+      _compBaseCtx.restore();
+
+      targetCtx.save();
+      targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+      targetCtx.globalCompositeOperation = "source-over";
+      targetCtx.globalAlpha = 1;
+      targetCtx.drawImage(_compBaseCanvas, 0, 0, w, h);
+      targetCtx.restore();
+    } catch (e) {}
+  }
+
+  function applyProPostFX(targetCtx, w, h, stateObj) {
+    const FX = window.MS_PRO_FX;
+    const pfx = stateObj && stateObj.proFx;
+    if (!FX || !pfx || !pfx.enabled) return;
+
+    // 1. Kunci latar solid agar piksel transparan tidak jadi bintik abu-abu di MP4
+    if (pfx.antiNoiseLock) {
+      applyAntiNoiseSolidUnderlay(targetCtx, w, h, stateObj);
+    }
+
+    // Otomatis lindungi Green Screen agar Chroma Key tetap murni #00FF00
+    if (isCanvasGreenScreen(targetCtx.canvas, stateObj)) return;
+
+    // 2. Soft Bloom / Glow sinematik (halus di preview maupun export 1080p/4K)
+    const bloomPct = Number(pfx.bloom) || 0;
+    if (bloomPct > 0) {
+      FX.canvas.applySoftBloom(targetCtx, targetCtx.canvas, {
+        strength: Math.min(0.65, bloomPct / 100),
+        blur: Math.max(5, Math.round(w * 0.0065)),
+        scale: 0.25,
+        blend: "screen"
+      });
+    }
+
+    // 3. Cinematic Vignette lembut untuk kedalaman bingkai
+    const vigPct = Number(pfx.vignette) || 0;
+    if (vigPct > 0) {
+      FX.canvas.drawCinematicVignette(targetCtx, w, h, Math.min(0.45, vigPct / 100));
+    }
+  }
+
   // 5. PENGATURAN UKURAN KANVAS
   function applyResolution(presetId, previewQual, forRender = false) {
     activePresetId = RESOLUTION_PRESETS[presetId] ? presetId : "fhd1080";
@@ -315,9 +415,11 @@ window.MS_RENDERER = (function () {
       ...stateObj,
       t: tVal * speed,
       dur,
-      progress
+      progress,
+      isRendering
     });
 
+    applyProPostFX(ctx, canvas.width, canvas.height, stateObj);
     applyFilmGrain(stateObj.grain, stateObj.bgOpt, stateObj.mode);
   }
 
@@ -405,8 +507,10 @@ window.MS_RENDERER = (function () {
             ...st,
             t: tVal * speed,
             dur,
-            progress: calcProgress(tVal, dur, speed, seamless)
+            progress: calcProgress(tVal, dur, speed, seamless),
+            isRendering: true
           });
+          applyProPostFX(ctx, w, h, st);
           applyFilmGrain(st.grain, st.bgOpt, st.mode);
         } else {
           drawFrameAt(tVal, st);

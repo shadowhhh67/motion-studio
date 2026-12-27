@@ -1,5 +1,5 @@
 // =========================================================================
-// MOTION STUDIO v7.3 — MULTI-ENGINE ANIMATION & COMPOSITOR CORE
+// MOTION STUDIO v8.0 — INTEGRATED PRO CINEMATIC MULTI-ENGINE CORE
 // Custom AI Code Support for ALL 6 Modes:
 // Canvas 2D, SVG Motion, CSS Motion, WebGL/Three.js 3D, Hybrid, Asset PNG
 // =========================================================================
@@ -48,9 +48,14 @@ window.MS_ENGINES = (function () {
       return;
     }
     const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, pal.bg);
-    g.addColorStop(1, shadeHex(pal.bg, -10));
+    g.addColorStop(0, shadeHex(pal.bg, 4));
+    g.addColorStop(1, shadeHex(pal.bg, -12));
     ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    const rg = ctx.createRadialGradient(w * 0.5, h * 0.42, Math.min(w, h) * 0.04, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+    rg.addColorStop(0, hexToRgba(pal.primary, 0.14));
+    rg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rg;
     ctx.fillRect(0, 0, w, h);
   }
 
@@ -96,7 +101,13 @@ window.MS_ENGINES = (function () {
       let tag = openMatch[0];
       if (!/\bwidth=/i.test(tag)) tag = tag.replace(/<svg\b/i, `<svg width="${w}"`);
       if (!/\bheight=/i.test(tag)) tag = tag.replace(/<svg\b/i, `<svg height="${h}"`);
+      if (!/\bviewBox=/i.test(tag)) tag = tag.replace(/<svg\b/i, `<svg viewBox="0 0 ${w} ${h}"`);
       s = s.replace(openMatch[0], tag);
+    }
+    // Auto-inject filter Pro v8.0 (#msProGlow & #msProSoftShadow) agar langsung bisa dipakai kode AI
+    if (!s.includes('id="msProGlow"') && !s.includes("id='msProGlow'")) {
+      const proDefs = `<defs><filter id="msProGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="msProSoftShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000000" flood-opacity="0.38"/></filter></defs>`;
+      s = s.replace(/(<svg[^>]*>)/i, `$1${proDefs}`);
     }
     return s;
   }
@@ -140,7 +151,7 @@ window.MS_ENGINES = (function () {
       customState.canvasFn = null;
       if (!code) return { ok: true, empty: true };
       try {
-        customState.canvasFn = new Function("ctx", "w", "h", "t", "progress", "palette", "style", "rng", code);
+        customState.canvasFn = new Function("ctx", "w", "h", "t", "progress", "palette", "style", "rng", "EASE", "FX", code);
         return { ok: true };
       } catch (err) {
         customState.lastError = err.message;
@@ -163,8 +174,8 @@ window.MS_ENGINES = (function () {
           img.onload = () => { if (tok === customState.svgToken) customState.svgRawImg = img; };
           img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(normalizeSvgString(code, 1024, 1024));
         } else {
-          const fn = new Function("w", "h", "t", "progress", "palette", "style", "rng", code);
-          const test = fn(w || 640, h || 360, 0, 0, pal || CFG.getPalette("cyber_blue"), style || CFG.getStyle("flat_vector"), CFG.createSeededRng(seed));
+          const fn = new Function("w", "h", "t", "progress", "palette", "style", "rng", "EASE", "FX", code);
+          const test = fn(w || 640, h || 360, 0, 0, pal || CFG.getPalette("cyber_blue"), style || CFG.getStyle("flat_vector"), CFG.createSeededRng(seed), window.MS_EASE, window.MS_PRO_FX);
           normalizeSvgString(test, w || 640, h || 360);
           customState.svgFn = fn;
         }
@@ -186,7 +197,7 @@ window.MS_ENGINES = (function () {
         if (/^\s*<(style|div|section|article|main|span|h1|h2|p)\b/i.test(code)) {
           customState.cssRawHtml = code;
         } else {
-          customState.cssFn = new Function("ctx", "w", "h", "t", "progress", "palette", "style", "rng", "cssConfig", code);
+          customState.cssFn = new Function("ctx", "w", "h", "t", "progress", "palette", "style", "rng", "cssConfig", "EASE", "FX", code);
         }
         return { ok: true };
       } catch (err) {
@@ -202,7 +213,7 @@ window.MS_ENGINES = (function () {
       glState.currentPreset = "";
       if (!code) return { ok: true, empty: true };
       try {
-        customState.webglFn = new Function("THREE", "scene", "camera", "group", "t", "progress", "palette", "style", "rng", "store", code);
+        customState.webglFn = new Function("THREE", "scene", "camera", "group", "t", "progress", "palette", "style", "rng", "store", "EASE", "FX", code);
         return { ok: true };
       } catch (err) {
         customState.lastError = err.message;
@@ -214,7 +225,7 @@ window.MS_ENGINES = (function () {
       customState.hybridFn = null;
       if (!code) return { ok: true, empty: true };
       try {
-        customState.hybridFn = new Function("ctx", "w", "h", "t", "progress", "palette", "style", "rng", "helpers", code);
+        customState.hybridFn = new Function("ctx", "w", "h", "t", "progress", "palette", "style", "rng", "helpers", "EASE", "FX", code);
         return { ok: true };
       } catch (err) {
         customState.lastError = err.message;
@@ -226,7 +237,7 @@ window.MS_ENGINES = (function () {
       customState.assetFn = null;
       if (!code) return { ok: true, empty: true };
       try {
-        customState.assetFn = new Function("ctx", "w", "h", "t", "progress", "palette", "style", "rng", "layers", "helpers", code);
+        customState.assetFn = new Function("ctx", "w", "h", "t", "progress", "palette", "style", "rng", "layers", "helpers", "EASE", "FX", code);
         return { ok: true };
       } catch (err) {
         customState.lastError = err.message;
@@ -646,6 +657,176 @@ ctx.shadowBlur = 0;`;
         ctx.fillStyle = hexToRgba(pal.support, 0.25 + (i % 3) * 0.2);
         ctx.beginPath(); ctx.arc(mx, my, Math.max(1.5, s * 0.005), 0, Math.PI * 2); ctx.fill();
       }
+    } else if (sid === "glassmorphism_ui") {
+      const FX = window.MS_PRO_FX;
+      const E = window.MS_EASE;
+      if (FX) {
+        FX.canvas.drawGlowOrb(ctx, w * (0.28 + 0.07 * Math.sin(angle)), h * (0.35 + 0.05 * Math.cos(angle)), s * 0.4, pal.primary, 0.3);
+        FX.canvas.drawGlowOrb(ctx, w * (0.72 - 0.07 * Math.sin(angle)), h * (0.65 - 0.05 * Math.cos(angle)), s * 0.42, pal.secondary, 0.28);
+      }
+      ctx.save();
+      if (FX) FX.camera.apply25DCamera(ctx, w, h, progress, { zoomAmp: 0.03, panX: 12, panY: 6, tiltDeg: 0.45 });
+      const cards = [
+        { x: w * 0.09, y: h * 0.27, cw: w * 0.23, ch: h * 0.44, t: "ANALYTICS", acc: pal.primary, k: 0 },
+        { x: w * 0.37, y: h * 0.21, cw: w * 0.26, ch: h * 0.58, t: "AI ENGINE", acc: pal.accent, k: 1 },
+        { x: w * 0.68, y: h * 0.27, cw: w * 0.23, ch: h * 0.44, t: "GROWTH", acc: pal.secondary, k: 2 }
+      ];
+      if (FX) {
+        FX.canvas.drawDataPulsePath(ctx, [{ x: cards[0].x + cards[0].cw, y: cy }, { x: cards[1].x, y: cy }], (progress * 2) % 1, { trackColor: hexToRgba(pal.primary, 0.28), pulseColor: pal.accent, lineWidth: Math.max(2, s * 0.004), tailLen: 0.35 });
+        FX.canvas.drawDataPulsePath(ctx, [{ x: cards[1].x + cards[1].cw, y: cy }, { x: cards[2].x, y: cy }], (progress * 2 + 0.4) % 1, { trackColor: hexToRgba(pal.secondary, 0.28), pulseColor: pal.primary, lineWidth: Math.max(2, s * 0.004), tailLen: 0.35 });
+      }
+      cards.forEach((c) => {
+        const fy = c.y + Math.sin(angle + c.k * 1.6) * s * 0.016;
+        if (FX) {
+          FX.canvas.drawGlassCard(ctx, c.x, fy, c.cw, c.ch, s * 0.026, {
+            fillTop: hexToRgba(shadeHex(pal.bg, 12), 0.8),
+            fillBottom: hexToRgba(shadeHex(pal.bg, -4), 0.92),
+            borderColor: hexToRgba(pal.primary, 0.38),
+            accentColor: c.acc,
+            sweepProgress: (progress + c.k * 0.3) % 1
+          });
+        }
+        ctx.fillStyle = c.acc;
+        ctx.beginPath(); ctx.arc(c.x + s * 0.028, fy + s * 0.036, s * 0.007, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = pal.support;
+        ctx.font = `700 ${Math.round(s * 0.022)}px system-ui, sans-serif`;
+        ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        ctx.fillText(c.t, c.x + s * 0.046, fy + s * 0.036);
+        if (c.k === 0) {
+          const bw = (c.cw - s * 0.06) / 5;
+          for (let b = 0; b < 5; b++) {
+            const lv = 0.26 + 0.62 * (E ? E.loopPulse(progress, 1, b * 0.9) : (0.5 + 0.5 * Math.sin(angle + b)));
+            const bh = c.ch * 0.6 * lv;
+            ctx.fillStyle = b % 2 === 0 ? pal.primary : pal.accent;
+            ctx.fillRect(c.x + s * 0.03 + b * bw + 3, fy + c.ch - s * 0.035 - bh, bw - 6, bh);
+          }
+        } else if (c.k === 1) {
+          const mcx = c.x + c.cw * 0.5, mcy = fy + c.ch * 0.56, rr = Math.min(c.cw, c.ch) * 0.27;
+          if (FX) FX.canvas.drawGlowOrb(ctx, mcx, mcy, rr * 1.4, pal.primary, 0.48);
+          for (let r = 0; r < 3; r++) {
+            ctx.save(); ctx.translate(mcx, mcy); ctx.rotate(angle * (r % 2 === 0 ? 1 : -1) + r);
+            ctx.strokeStyle = r === 1 ? pal.secondary : pal.accent; ctx.lineWidth = Math.max(1.8, s * 0.004);
+            ctx.setLineDash([rr * 0.65, rr * 0.35]); ctx.beginPath(); ctx.arc(0, 0, rr * (0.62 + r * 0.28), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          }
+        } else {
+          ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(2, s * 0.005); ctx.beginPath();
+          for (let i = 0; i <= 28; i++) {
+            const u = i / 28, px = c.x + s * 0.03 + u * (c.cw - s * 0.06);
+            const py = fy + c.ch * 0.6 + Math.sin(u * Math.PI * 4 - angle * 2) * c.ch * 0.18;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+      });
+      ctx.restore();
+    } else if (sid === "ai_circuit_hud") {
+      const FX = window.MS_PRO_FX;
+      const chipR = s * 0.17;
+      ctx.save();
+      if (FX) FX.camera.apply25DCamera(ctx, w, h, progress, { zoomAmp: 0.035, panX: 10, panY: 5, tiltDeg: 0.5 });
+      let idx = 0;
+      for (let side = 0; side < 4; side++) {
+        for (let k = -1.5; k <= 1.5; k += 1) {
+          const off = k * s * 0.055, bend = s * (0.28 + Math.abs(k) * 0.06), far = s * 0.72;
+          const pts = side === 0
+            ? [{ x: cx + chipR, y: cy + off }, { x: cx + bend, y: cy + off }, { x: cx + bend + s * 0.06, y: cy + off * 1.8 }, { x: cx + far, y: cy + off * 1.8 }]
+            : side === 1
+            ? [{ x: cx - chipR, y: cy + off }, { x: cx - bend, y: cy + off }, { x: cx - bend - s * 0.06, y: cy + off * 1.8 }, { x: cx - far, y: cy + off * 1.8 }]
+            : side === 2
+            ? [{ x: cx + off, y: cy - chipR }, { x: cx + off, y: cy - bend * 0.82 }, { x: cx + off * 2, y: cy - bend * 0.82 - s * 0.05 }, { x: cx + off * 2, y: cy - far }]
+            : [{ x: cx + off, y: cy + chipR }, { x: cx + off, y: cy + bend * 0.82 }, { x: cx + off * 2, y: cy + bend * 0.82 + s * 0.05 }, { x: cx + off * 2, y: cy + far }];
+          if (FX) {
+            FX.canvas.drawDataPulsePath(ctx, pts, (progress * 2 + idx / 16) % 1, {
+              trackColor: hexToRgba(pal.primary, 0.22), pulseColor: idx % 2 === 0 ? pal.primary : pal.accent, lineWidth: Math.max(1.8, s * 0.003), tailLen: 0.26
+            });
+          }
+          idx++;
+        }
+      }
+      const pulse = 0.5 - 0.5 * Math.cos(angle * 2);
+      if (FX) {
+        FX.canvas.drawGlowOrb(ctx, cx, cy, chipR * (1.7 + pulse * 0.35), pal.primary, 0.45);
+        FX.canvas.drawGlassCard(ctx, cx - chipR, cy - chipR, chipR * 2, chipR * 2, s * 0.035, {
+          fillTop: hexToRgba(shadeHex(pal.bg, 12), 0.92), fillBottom: hexToRgba(pal.bg, 0.96),
+          borderColor: pal.primary, accentColor: pal.accent, borderWidth: Math.max(2, s * 0.004), sweepProgress: progress
+        });
+      }
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(0.9 + pulse * 0.14, 0.9 + pulse * 0.14);
+      ctx.fillStyle = pal.accent; ctx.font = `900 ${Math.round(s * 0.1)}px system-ui, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("AI", 0, 2); ctx.restore();
+      ctx.restore();
+    } else if (sid === "isometric_diorama") {
+      const FX = window.MS_PRO_FX;
+      ctx.save();
+      if (FX) FX.camera.apply25DCamera(ctx, w, h, progress, { zoomAmp: 0.03, panX: 12, panY: 6, tiltDeg: 0.35 });
+      const tw = s * 0.095, th = tw * 0.52, N = 5;
+      const iso = (gx, gy) => ({ x: cx + (gx - gy) * tw, y: cy + s * 0.05 + (gx + gy - (N - 1)) * th });
+      const drawBlk = (bx, by, wx, wy, bh, tc, lc, rc) => {
+        ctx.beginPath(); ctx.moveTo(bx, by - bh - wy); ctx.lineTo(bx + wx, by - bh); ctx.lineTo(bx, by - bh + wy); ctx.lineTo(bx - wx, by - bh); ctx.closePath(); ctx.fillStyle = tc; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bx - wx, by - bh); ctx.lineTo(bx, by - bh + wy); ctx.lineTo(bx, by + wy); ctx.lineTo(bx - wx, by); ctx.closePath(); ctx.fillStyle = lc; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bx + wx, by - bh); ctx.lineTo(bx, by - bh + wy); ctx.lineTo(bx, by + wy); ctx.lineTo(bx + wx, by); ctx.closePath(); ctx.fillStyle = rc; ctx.fill();
+      };
+      drawBlk(cx, cy + s * 0.09, tw * 5.6, th * 5.6, s * 0.045, shadeHex(pal.bg, 10), shadeHex(pal.bg, -6), shadeHex(pal.bg, 3));
+      const rA1 = iso(-0.4, 2), rA2 = iso(4.4, 2), rB1 = iso(2, -0.4), rB2 = iso(2, 4.4);
+      ctx.strokeStyle = hexToRgba(pal.primary, 0.5); ctx.lineWidth = Math.max(2, s * 0.005);
+      ctx.beginPath(); ctx.moveTo(rA1.x, rA1.y); ctx.lineTo(rA2.x, rA2.y); ctx.moveTo(rB1.x, rB1.y); ctx.lineTo(rB2.x, rB2.y); ctx.stroke();
+      for (let c = 0; c < 6; c++) {
+        const u1 = (progress + c / 6) % 1, u2 = 1 - u1;
+        if (FX) {
+          FX.canvas.drawGlowOrb(ctx, rA1.x + (rA2.x - rA1.x) * u1, rA1.y + (rA2.y - rA1.y) * u1, s * 0.022, pal.accent, 0.85);
+          FX.canvas.drawGlowOrb(ctx, rB1.x + (rB2.x - rB1.x) * u2, rB1.y + (rB2.y - rB1.y) * u2, s * 0.022, pal.secondary, 0.85);
+        }
+      }
+      const hs = [[0.14,0.22,0,0.16,0.11],[0.19,0.30,0,0.25,0.14],[0,0,0,0,0],[0.13,0.26,0,0.21,0.15],[0.10,0.15,0,0.12,0.18]];
+      for (let sum = 0; sum <= 8; sum++) {
+        for (let gx = 0; gx < N; gx++) {
+          const gy = sum - gx;
+          if (gy < 0 || gy >= N || hs[gx][gy] <= 0) continue;
+          const hr = hs[gx][gy], pt = iso(gx, gy), bh = s * hr * (1 + 0.05 * Math.sin(angle + gx * 2 + gy));
+          const bw = tw * 0.44, bwy = th * 0.44, tall = hr >= 0.24;
+          drawBlk(pt.x, pt.y, bw, bwy, bh, tall ? pal.accent : pal.primary, tall ? pal.primary : shadeHex(pal.primary, -15), tall ? pal.secondary : shadeHex(pal.secondary, -20));
+          if ((gx === 0 && gy === 4) || (gx === 4 && gy === 0)) {
+            const ty = pt.y - bh - s * 0.065;
+            ctx.strokeStyle = pal.support; ctx.lineWidth = Math.max(1.5, s * 0.004);
+            ctx.beginPath(); ctx.moveTo(pt.x, pt.y - bh); ctx.lineTo(pt.x, ty); ctx.stroke();
+            ctx.save(); ctx.translate(pt.x, ty); ctx.rotate(angle * 2 + gx);
+            ctx.strokeStyle = pal.accent;
+            for (let b = 0; b < 3; b++) { ctx.rotate((Math.PI * 2) / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -s * 0.036); ctx.stroke(); }
+            ctx.restore();
+          }
+        }
+      }
+      ctx.restore();
+    } else if (sid === "dna_neural_plexus") {
+      const FX = window.MS_PRO_FX;
+      ctx.save();
+      if (FX) FX.camera.apply25DCamera(ctx, w, h, progress, { zoomAmp: 0.035, panX: 10, panY: 7, tiltDeg: 0.6 });
+      const pts = [];
+      for (let i = 0; i < 24; i++) {
+        pts.push({
+          x: w * (0.06 + rng() * 0.88) + Math.sin(angle + i) * s * 0.032,
+          y: h * (0.08 + rng() * 0.84) + Math.cos(angle + i * 1.3) * s * 0.032,
+          r: 2 + (i % 3)
+        });
+      }
+      const [pr, pg, pb] = hexToRgb(pal.secondary);
+      if (FX) FX.canvas.drawPlexusNetwork(ctx, pts, { maxDist: s * 0.24, lineColor: `${pr},${pg},${pb}`, nodeColor: pal.secondary, maxAlpha: 0.35 });
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.18);
+      const spanW = w * 0.84, ampY = s * 0.16, rungs = 24;
+      for (let i = 0; i < rungs; i++) {
+        const u = i / (rungs - 1), x = (u - 0.5) * spanW, ph = u * Math.PI * 4.4 - angle;
+        const y1 = Math.sin(ph) * ampY, z1 = Math.cos(ph), y2 = -y1, z2 = -z1;
+        const g = ctx.createLinearGradient(x, y1, x, y2); g.addColorStop(0, pal.primary); g.addColorStop(1, pal.accent);
+        ctx.strokeStyle = g; ctx.globalAlpha = 0.28 + 0.45 * Math.abs(Math.sin(ph)); ctx.lineWidth = Math.max(1.8, s * 0.0045);
+        ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke(); ctx.globalAlpha = 1;
+        const nodes = z1 < z2 ? [{ y: y1, z: z1, c: pal.primary }, { y: y2, z: z2, c: pal.accent }] : [{ y: y2, z: z2, c: pal.accent }, { y: y1, z: z1, c: pal.primary }];
+        nodes.forEach((n) => {
+          const nr = s * (0.011 + (n.z + 1) * 0.006);
+          if (FX) FX.canvas.drawGlowOrb(ctx, x, n.y, nr * 3.1, n.c, 0.38 + (n.z + 1) * 0.24);
+          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, n.y, nr * 0.5, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      ctx.restore(); ctx.restore();
     } else {
       const cols = [pal.primary, pal.secondary, pal.accent];
       for (let i = 0; i < 6; i++) {
@@ -728,7 +909,7 @@ ctx.shadowBlur = 0;`;
     try {
       const rng = CFG.createSeededRng(seed);
       const rawStr = (useCustom && customState.svgFn)
-        ? customState.svgFn(w, h, tVal, progress, pal, style, rng)
+        ? customState.svgFn(w, h, tVal, progress, pal, style, rng, window.MS_EASE, window.MS_PRO_FX)
         : buildProceduralSvg(w, h, progress, pal, style, seed, transparentBg, bgOpt);
       const svgStr = normalizeSvgString(rawStr, w, h);
       customState.svgBusy = true;
@@ -775,7 +956,7 @@ ctx.shadowBlur = 0;`;
       }
       if (!transparentBg) drawBackground(ctx, w, h, pal, bgOpt);
       try {
-        const ret = customState.cssFn(ctx, w, h, tVal, progress, pal, style, CFG.createSeededRng(seed), cssCfg || {});
+        const ret = customState.cssFn(ctx, w, h, tVal, progress, pal, style, CFG.createSeededRng(seed), cssCfg || {}, window.MS_EASE, window.MS_PRO_FX);
         if (typeof ret === "string" && /<[a-z]/i.test(ret)) {
           renderHtmlViaForeignObject(ctx, w, h, ret, pal, bgOpt, true);
         }
@@ -911,11 +1092,32 @@ ctx.shadowBlur = 0;`;
       glState.camera = new T.PerspectiveCamera(45, 16 / 9, 0.1, 100);
       glState.camera.position.set(0, 0, 5.2);
 
-      const amb = new T.AmbientLight(0xffffff, 0.8);
-      const dir1 = new T.DirectionalLight(0x38bdf8, 1.8); dir1.position.set(4, 5, 5);
-      const dir2 = new T.PointLight(0xa855f7, 2.2, 20); dir2.position.set(-4, -3, 3);
-      glState.scene.add(amb, dir1, dir2);
-      glState.lights = { amb, dir1, dir2 };
+      if ("ACESFilmicToneMapping" in T) {
+        glState.renderer.toneMapping = T.ACESFilmicToneMapping;
+        glState.renderer.toneMappingExposure = 1.12;
+      }
+      if ("SRGBColorSpace" in T && "outputColorSpace" in glState.renderer) {
+        glState.renderer.outputColorSpace = T.SRGBColorSpace;
+      }
+      if (glState.renderer.shadowMap) {
+        glState.renderer.shadowMap.enabled = true;
+        if ("PCFSoftShadowMap" in T) glState.renderer.shadowMap.type = T.PCFSoftShadowMap;
+      }
+
+      const amb = new T.HemisphereLight(0xe0f2fe, 0x0f172a, 0.72);
+      const dir1 = new T.DirectionalLight(0xfff5e4, 1.85);
+      dir1.position.set(5, 8, 6);
+      dir1.castShadow = true;
+      if (dir1.shadow) {
+        dir1.shadow.mapSize.width = 1024;
+        dir1.shadow.mapSize.height = 1024;
+        dir1.shadow.bias = -0.0005;
+      }
+      const dir2 = new T.PointLight(0xa855f7, 2.0, 22); dir2.position.set(-5, -2, 4);
+      const rim = new T.DirectionalLight(0x38bdf8, 1.45); rim.position.set(-3, 5, -7);
+      const rimWarm = new T.DirectionalLight(0xfde68a, 0.65); rimWarm.position.set(5, 4, -6);
+      glState.scene.add(amb, dir1, dir2, rim, rimWarm);
+      glState.lights = { amb, dir1, dir2, rim, rimWarm };
       glState.group = new T.Group();
       glState.scene.add(glState.group);
       glState.usingThree = true;
@@ -995,7 +1197,45 @@ ctx.shadowBlur = 0;`;
     ctx.restore();
   }
 
-  function renderWebGLEngine(ctx, w, h, tVal, progress, pal, style, seed, webglCfg, transparentBg, bgOpt, useCustom) {
+  function syncWebGLProLighting(pal, proFx) {
+    const T = window.THREE;
+    if (!T || !glState.renderer) return;
+    const on = !proFx || (proFx.enabled !== false && proFx.proLighting !== false);
+    try {
+      if (on && "ACESFilmicToneMapping" in T) {
+        glState.renderer.toneMapping = T.ACESFilmicToneMapping;
+        glState.renderer.toneMappingExposure = 1.12;
+      } else if ("NoToneMapping" in T) {
+        glState.renderer.toneMapping = T.NoToneMapping;
+        glState.renderer.toneMappingExposure = 1.0;
+      }
+      if (glState.renderer.shadowMap) glState.renderer.shadowMap.enabled = on;
+      if (glState.lights.rim) {
+        glState.lights.rim.visible = on;
+        glState.lights.rim.color.set(pal.primary || "#38bdf8");
+      }
+      if (glState.lights.rimWarm) {
+        glState.lights.rimWarm.visible = on;
+        glState.lights.rimWarm.color.set(pal.accent || "#fde68a");
+      }
+      if (glState.lights.dir1) glState.lights.dir1.castShadow = on;
+    } catch (e) {}
+  }
+
+  function enableGroupSoftShadows(group, on) {
+    if (!group || !on) return;
+    try {
+      group.traverse((obj) => {
+        if (obj && obj.isMesh && !obj.userData.__msShadowSet) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          obj.userData.__msShadowSet = true;
+        }
+      });
+    } catch (e) {}
+  }
+
+  function renderWebGLEngine(ctx, w, h, tVal, progress, pal, style, seed, webglCfg, transparentBg, bgOpt, useCustom, proFx, isRenderExport) {
     if (!transparentBg) drawBackground(ctx, w, h, pal, bgOpt);
 
     if (!initThreeIfPossible()) {
@@ -1004,7 +1244,11 @@ ctx.shadowBlur = 0;`;
       return;
     }
 
-    const glScale = Math.min(1, 1280 / Math.max(w, h));
+    syncWebGLProLighting(pal, proFx);
+
+    // Tajam penuh hingga 1920px saat Render MP4, tetap ringan (maks 960px) saat preview
+    const maxGlDim = isRenderExport ? 1920 : 960;
+    const glScale = Math.min(1, maxGlDim / Math.max(w, h));
     const gw = Math.max(64, Math.round(w * glScale)), gh = Math.max(64, Math.round(h * glScale));
     if (glState.canvas.width !== gw || glState.canvas.height !== gh) {
       glState.renderer.setSize(gw, gh, false);
@@ -1012,21 +1256,32 @@ ctx.shadowBlur = 0;`;
       glState.camera.updateProjectionMatrix();
     }
 
+    const doBreath = Boolean(proFx && proFx.enabled && proFx.cameraBreath);
+    const savedCam = doBreath ? { x: glState.camera.position.x, y: glState.camera.position.y, z: glState.camera.position.z } : null;
+
     // MODE KODE KUSTOM THREE.JS
     if (useCustom && customState.webglFn) {
       if (glState.currentPreset !== "__custom__" || glState.currentPalId !== pal.id) {
         clearThreeGroup();
         customState.webglStore = {};
-        glState.lights.dir1.color.set(pal.primary);
+        glState.lights.dir1.color.set("#fff6e8");
         glState.lights.dir2.color.set(pal.accent);
         glState.currentPreset = "__custom__";
         glState.currentPalId = pal.id;
       }
       try {
-        customState.webglFn(window.THREE, glState.scene, glState.camera, glState.group, tVal, progress, pal, style, CFG.createSeededRng(seed), customState.webglStore);
+        customState.webglFn(window.THREE, glState.scene, glState.camera, glState.group, tVal, progress, pal, style, CFG.createSeededRng(seed), customState.webglStore, window.MS_EASE, window.MS_PRO_FX);
+        enableGroupSoftShadows(glState.group, !proFx || (proFx.enabled !== false && proFx.proLighting !== false));
+        if (doBreath) {
+          const a = progress * Math.PI * 2;
+          glState.camera.position.x += Math.sin(a) * 0.18;
+          glState.camera.position.y += Math.sin(a * 2) * 0.08;
+        }
         glState.renderer.render(glState.scene, glState.camera);
+        if (savedCam) glState.camera.position.set(savedCam.x, savedCam.y, savedCam.z);
         ctx.drawImage(glState.canvas, 0, 0, w, h);
       } catch (err) {
+        if (savedCam) glState.camera.position.set(savedCam.x, savedCam.y, savedCam.z);
         customState.lastError = err.message;
       }
       return;
@@ -1058,7 +1313,14 @@ ctx.shadowBlur = 0;`;
       glState.mainMesh.geometry.computeVertexNormals();
     }
 
+    enableGroupSoftShadows(glState.group, !proFx || (proFx.enabled !== false && proFx.proLighting !== false));
+    if (doBreath) {
+      const a = progress * Math.PI * 2;
+      glState.camera.position.x += Math.sin(a) * 0.18;
+      glState.camera.position.y += Math.sin(a * 2) * 0.08;
+    }
     glState.renderer.render(glState.scene, glState.camera);
+    if (savedCam) glState.camera.position.set(savedCam.x, savedCam.y, savedCam.z);
     ctx.drawImage(glState.canvas, 0, 0, w, h);
   }
 
@@ -1071,12 +1333,12 @@ ctx.shadowBlur = 0;`;
         drawBg: () => drawBackground(ctx, w, h, pal, state.bgOpt),
         drawCanvas: () => drawProceduralCanvas(ctx, w, h, progress, pal, style, seed, true, state.bgOpt),
         drawSvg: () => renderSvgToMaster(ctx, w, h, tVal, progress, pal, style, seed, true, state.bgOpt, false),
-        drawWebgl: (overrideCfg) => renderWebGLEngine(ctx, w, h, tVal, progress, pal, style, seed, overrideCfg || state.webglConfig, true, state.bgOpt, false),
+        drawWebgl: (overrideCfg) => renderWebGLEngine(ctx, w, h, tVal, progress, pal, style, seed, overrideCfg || state.webglConfig, true, state.bgOpt, false, state.proFx, Boolean(state.isRendering)),
         drawCss: (overrideCfg) => renderCssMotionEngine(ctx, w, h, tVal, progress, pal, style, seed, { ...(state.cssConfig || {}), ...(overrideCfg || {}) }, true, state.bgOpt, false),
         drawAssets: () => drawAllAssetLayers(ctx, w, h, tVal, state.dur || 10, progress)
       };
       try {
-        customState.hybridFn(ctx, w, h, tVal, progress, pal, style, CFG.createSeededRng(seed), helpers);
+        customState.hybridFn(ctx, w, h, tVal, progress, pal, style, CFG.createSeededRng(seed), helpers, window.MS_EASE, window.MS_PRO_FX);
       } catch (err) {
         customState.lastError = err.message;
       }
@@ -1100,7 +1362,7 @@ ctx.shadowBlur = 0;`;
       renderSvgToMaster(ctx, w, h, tVal, progress, pal, style, seed, true, state.bgOpt, false);
       renderCssMotionEngine(ctx, w, h, tVal, progress, pal, style, seed, state.cssConfig, true, state.bgOpt, false);
     } else if (combo === "webgl+css") {
-      renderWebGLEngine(ctx, w, h, tVal, progress, pal, style, seed, state.webglConfig, true, state.bgOpt, false);
+      renderWebGLEngine(ctx, w, h, tVal, progress, pal, style, seed, state.webglConfig, true, state.bgOpt, false, state.proFx, Boolean(state.isRendering));
       renderCssMotionEngine(ctx, w, h, tVal, progress, pal, style, seed, state.cssConfig, true, state.bgOpt, false);
     }
   }
@@ -1316,7 +1578,7 @@ ctx.shadowBlur = 0;`;
         drawLayer: (layer, override) => drawSingleAssetLayerDirect(ctx, w, h, layer, override)
       };
       try {
-        customState.assetFn(ctx, w, h, tVal, progress, pal, style, CFG.createSeededRng(seed), layerViews, helpers);
+        customState.assetFn(ctx, w, h, tVal, progress, pal, style, CFG.createSeededRng(seed), layerViews, helpers, window.MS_EASE, window.MS_PRO_FX);
       } catch (err) {
         customState.lastError = err.message;
       }
@@ -1350,7 +1612,7 @@ ctx.shadowBlur = 0;`;
     } else if (mode === "css") {
       renderCssMotionEngine(ctx, w, h, tVal, progress, pal, style, seed, state.cssConfig, false, state.bgOpt, Boolean(state.useCustomCode));
     } else if (mode === "webgl") {
-      renderWebGLEngine(ctx, w, h, tVal, progress, pal, style, seed, state.webglConfig, false, state.bgOpt, Boolean(state.useCustomCode));
+      renderWebGLEngine(ctx, w, h, tVal, progress, pal, style, seed, state.webglConfig, false, state.bgOpt, Boolean(state.useCustomCode), state.proFx, Boolean(state.isRendering));
     } else if (mode === "hybrid") {
       renderHybridEngine(ctx, w, h, tVal, progress, pal, style, seed, state);
     } else if (mode === "svg") {
@@ -1360,7 +1622,7 @@ ctx.shadowBlur = 0;`;
       if (state.useCustomCode && customState.canvasFn) {
         ctx.clearRect(0, 0, w, h);
         try {
-          customState.canvasFn(ctx, w, h, tVal, progress, pal, style, CFG.createSeededRng(seed));
+          customState.canvasFn(ctx, w, h, tVal, progress, pal, style, CFG.createSeededRng(seed), window.MS_EASE, window.MS_PRO_FX);
         } catch (err) {
           customState.lastError = err.message;
         }
@@ -1381,124 +1643,6 @@ ctx.shadowBlur = 0;`;
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-  }
-
-        function resolvePaletteSafe(params) {
-    const pObj = params || {};
-    // 1. Jika di params sudah berupa objek palet lengkap
-    for (const k of Object.keys(pObj)) {
-      const v = pObj[k];
-      if (v && typeof v === "object" && typeof v.bg === "string" && typeof v.primary === "string") {
-        return v;
-      }
-    }
-
-    const rawList = CFG && (CFG.PALETTES || CFG.palettes);
-    const list = Array.isArray(rawList)
-      ? rawList
-      : (rawList && typeof rawList === "object" ? Object.values(rawList) : []);
-
-    function findPaletteById(val) {
-      if (typeof val !== "string" || !val.trim()) return null;
-      const clean = val.trim();
-      if (rawList && !Array.isArray(rawList) && typeof rawList === "object" && rawList[clean]) {
-        return rawList[clean];
-      }
-      if (list.length) {
-        const hit = list.find((item) => item && (item.id === clean || item.key === clean || item.name === clean));
-        if (hit) return hit;
-      }
-      return null;
-    }
-
-    // 2. Cek nama properti palet yang umum dipakai
-    const directKeys = [
-      pObj.paletteId, pObj.palId, pObj.paletteKey, pObj.palKey,
-      pObj.palette, pObj.pal, pObj.colorTheme, pObj.colorId, pObj.themeId
-    ];
-    for (const val of directKeys) {
-      const hit = findPaletteById(val);
-      if (hit) return hit;
-    }
-
-    // 3. Cocokkan semua properti teks di params dengan daftar ID palet resmi
-    const skipKeys = new Set(["mode", "engine", "style", "styleId", "presetId", "bgMode"]);
-    for (const k of Object.keys(pObj)) {
-      if (skipKeys.has(k)) continue;
-      const hit = findPaletteById(pObj[k]);
-      if (hit) return hit;
-    }
-
-    // 4. Cadangan: baca langsung dari dropdown Palette di panel kontrol Studio
-    const selects = document.querySelectorAll("select");
-    for (let i = 0; i < selects.length; i++) {
-      const sel = selects[i];
-      if (!sel || sel.id === "pPalette") continue;
-      if (/pal|color/i.test(sel.id || "")) {
-        const hit = findPaletteById(sel.value);
-        if (hit) return hit;
-      }
-    }
-
-    // 5. Fallback terakhir
-    return (CFG && CFG.getPalette)
-      ? CFG.getPalette(pObj.paletteId || pObj.palId || pObj.palette)
-      : { bg: "#0f172a", primary: "#38bdf8", secondary: "#818cf8", accent: "#f472b6", support: "#fbbf24" };
-  }
-
-  function resolveStyleSafe(params) {
-    const pObj = params || {};
-    for (const k of Object.keys(pObj)) {
-      const v = pObj[k];
-      if (v && typeof v === "object" && typeof v.name === "string" && typeof v.traits === "string") {
-        return v;
-      }
-    }
-
-    const rawList = CFG && (CFG.STYLES || CFG.styles);
-    const list = Array.isArray(rawList)
-      ? rawList
-      : (rawList && typeof rawList === "object" ? Object.values(rawList) : []);
-
-    function findStyleById(val) {
-      if (typeof val !== "string" || !val.trim()) return null;
-      const clean = val.trim();
-      if (rawList && !Array.isArray(rawList) && typeof rawList === "object" && rawList[clean]) {
-        return rawList[clean];
-      }
-      if (list.length) {
-        const hit = list.find((item) => item && (item.id === clean || item.key === clean || item.name === clean));
-        if (hit) return hit;
-      }
-      return null;
-    }
-
-    const directKeys = [pObj.styleId, pObj.stId, pObj.styleKey, pObj.style];
-    for (const val of directKeys) {
-      const hit = findStyleById(val);
-      if (hit) return hit;
-    }
-
-    const skipKeys = new Set(["mode", "engine", "palette", "paletteId", "palId", "presetId", "bgMode"]);
-    for (const k of Object.keys(pObj)) {
-      if (skipKeys.has(k)) continue;
-      const hit = findStyleById(pObj[k]);
-      if (hit) return hit;
-    }
-
-    const selects = document.querySelectorAll("select");
-    for (let i = 0; i < selects.length; i++) {
-      const sel = selects[i];
-      if (!sel || sel.id === "pStyle") continue;
-      if (/style/i.test(sel.id || "")) {
-        const hit = findStyleById(sel.value);
-        if (hit) return hit;
-      }
-    }
-
-    return (CFG && CFG.getStyle)
-      ? CFG.getStyle(pObj.styleId || pObj.style)
-      : { name: "Flat Vector" };
   }
 
     function isSameObj(a, b) {
@@ -1636,7 +1780,7 @@ ctx.shadowBlur = 0;`;
 
     if (isCustomOn && customState.svgFn) {
       const rng = seededRng(params.seed || 1000);
-      const rawSvg = customState.svgFn(w, h, params.t, params.progress, pal, st, rng);
+      const rawSvg = customState.svgFn(w, h, params.t, params.progress, pal, st, rng, window.MS_EASE, window.MS_PRO_FX);
       const svgStr = normalizeSvgString(rawSvg, w, h);
       const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
       const url = URL.createObjectURL(blob);

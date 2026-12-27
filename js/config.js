@@ -1,5 +1,5 @@
 // =========================================================================
-// MOTION STUDIO v7.0 — CONFIGURATION MODULE
+// MOTION STUDIO v8.0 — CONFIGURATION MODULE (18 Visual Styles + 14 Palettes)
 // 14 Color Palettes (5 tokens), 14 Visual Styles, 15 Microstock Categories,
 // 5 Animation Engines (+ Asset PNG), & Hybrid Modes
 // =========================================================================
@@ -150,6 +150,26 @@ window.MS_CONFIG = (function () {
       id: "cinematic_atmosphere", name: "Cinematic Atmosphere",
       traits: "Sinar cahaya volumetrik (light rays), kabut halus, vignette sinematik & gerak lambat megah",
       texture: "vignette", strokeScale: 0.4, motionType: "slow_cinematic", shadow: 22
+    },
+    glassmorphism_ui: {
+      id: "glassmorphism_ui", name: "Glassmorphism UI (Pro v8)",
+      traits: "Kartu kaca gelap modern ala Apple/Opal, specular highlight, border glow sweep, kurva easeOutExpo & stagger",
+      texture: "glow_soft", strokeScale: 1.0, motionType: "spring_ui", shadow: 24
+    },
+    ai_circuit_hud: {
+      id: "ai_circuit_hud", name: "AI Chip & Circuit Pulse (Pro v8)",
+      traits: "Prosesor AI pusat dengan aliran pulsa data bercahaya di papan sirkuit futuristik & glow aditif",
+      texture: "scanline", strokeScale: 1.2, motionType: "pulse", shadow: 20
+    },
+    isometric_diorama: {
+      id: "isometric_diorama", name: "Isometric Eco-City (Pro v8)",
+      traits: "Kota isometrik padat berlapis dengan bayangan seragam, kincir angin berputar & lalu lintas cahaya mikro",
+      texture: "iso_grid", strokeScale: 0.6, motionType: "smooth", shadow: 16
+    },
+    dna_neural_plexus: {
+      id: "dna_neural_plexus", name: "DNA & Neural Plexus (Pro v8)",
+      traits: "Heliks ganda DNA 3D berputar di tengah jaringan plexus bercahaya & partikel kedalaman bokeh",
+      texture: "glow_soft", strokeScale: 1.0, motionType: "slow_cinematic", shadow: 18
     }
   };
 

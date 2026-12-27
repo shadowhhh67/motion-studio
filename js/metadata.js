@@ -606,7 +606,7 @@ FORMAT JAWABAN WAJIB:
 
   })();
   
-// === EXPORT MANDIRI VECTEEZY & SHUTTERSTOCK (v7.5.4 FINAL) ===
+// === EXPORT MANDIRI VECTEEZY & SHUTTERSTOCK (v8.0 CLEAN — ANTI KUNING) ===
 (function () {
   function getFullQueueSafe() {
     let best = [];
@@ -645,16 +645,23 @@ FORMAT JAWABAN WAJIB:
     return bestQueueKey.length >= best.length ? bestQueueKey : best;
   }
 
-  function cleanText(str) {
-    return String(str || "").replace(/["\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+    function cleanText(str) {
+    return String(str || "")
+      .replace(/["\r\n]+/g, " ")
+      .replace(/\s*&\s*/g, " and ")
+      .replace(/\s*\/\s*/g, " ")
+      .replace(/[^a-zA-Z0-9,.\-() ]+/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/[\s,.\-]+$/, "")
+      .trim();
   }
 
   function trimDesc200(str) {
     const clean = cleanText(str);
-    if (clean.length <= 200) return clean;
-    const cut = clean.slice(0, 197);
+    if (clean.length <= 190) return clean;
+    const cut = clean.slice(0, 187);
     const lastSpace = cut.lastIndexOf(" ");
-    return (lastSpace > 120 ? cut.slice(0, lastSpace) : cut).trim();
+    return (lastSpace > 100 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.\-]+$/, "").trim();
   }
 
   function cleanKeywords(raw, minCount) {
@@ -662,14 +669,17 @@ FORMAT JAWABAN WAJIB:
     const base = text
       .split(/[,;\n]+/)
       .map((k) => k.toLowerCase().replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, " ").trim())
-      .filter((k) => k.length > 1);
+      .filter((k) => k.length >= 2 && k.length <= 28 && k.split(" ").length <= 3);
     const unique = Array.from(new Set(base));
     const fallbackKw = ["motion graphics", "seamless loop", "animation", "background", "modern", "digital", "video"];
     for (let i = 0; i < fallbackKw.length && unique.length < minCount; i++) {
       if (!unique.includes(fallbackKw[i])) unique.push(fallbackKw[i]);
     }
-    return unique.slice(0, 48).join(", ");
+    return unique.slice(0, 42).join(", ");
   }
+
+
+
 
   function mapShutterstockCategories(item, textAll) {
     const adobeToSS = {
